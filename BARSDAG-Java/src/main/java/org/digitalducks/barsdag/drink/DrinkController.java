@@ -28,10 +28,12 @@ public class DrinkController {
 
     private final DrinkService drinkService;
     private final OrderService orderService;
+    private final DayCloseService dayClose;
 
-    public DrinkController(DrinkService drinkService, OrderService orderService) {
+    public DrinkController(DrinkService drinkService, OrderService orderService, DayCloseService dayClose) {
         this.drinkService = drinkService;
         this.orderService = orderService;
+        this.dayClose = dayClose;
     }
 
     @GetMapping
@@ -77,7 +79,7 @@ public class DrinkController {
     }
 
     @PostMapping("/close-day")
-    public List<DrinkResponse> closeDay() {
-        return drinkService.closeDay();
+    public List<DrinkResponse> closeDay(Authentication authentication) {
+        return dayClose.closeNow(authentication.getName());
     }
 }

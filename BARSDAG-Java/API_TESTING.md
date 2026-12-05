@@ -79,6 +79,7 @@ curl -s -X POST http://localhost:8080/api/drinks \
 - `DELETE /api/drinks/{id}` archives the drink (off the menu, sales history kept).
 - `GET /api/drinks/archived` lists archived drinks.
 - `POST /api/drinks/close-day` ends the business day: `closingPrice = currentPrice`, `currentPrice = basePrice`.
+  It returns the menu. If nobody calls it, the app does the same by itself once the next business day starts.
 
 ### Read the board (public)
 

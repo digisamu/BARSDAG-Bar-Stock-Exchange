@@ -28,6 +28,8 @@ public record BarsdagProperties(
         @DefaultValue("false") boolean seedDemoDrinks,
         /* Orders and reports roll over to a new day at this hour, so a night that runs past midnight stays one day. */
         @DefaultValue("6") @Min(0) @Max(23) int businessDayStartHour,
+        /* Close the previous business day by itself once the next one has started, if nobody did it by hand. */
+        @DefaultValue("true") boolean autoCloseDay,
         @DefaultValue @Valid Admin admin,
         @DefaultValue @Valid Security security,
         @DefaultValue @Valid Pricing pricing) {

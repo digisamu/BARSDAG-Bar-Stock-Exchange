@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -90,14 +89,6 @@ public class DrinkService {
     /** Takes a drink off the menu. It is archived rather than deleted so past sales keep their drink. */
     public void archive(Long id) {
         drinks.lockById(id).orElseThrow(() -> notFound(id)).setActive(false);
-    }
-
-    /** Ends the business day: every drink remembers its closing price and goes back to its base price. */
-    public List<DrinkResponse> closeDay() {
-        List<Drink> market = drinks.lockActive();
-        market.forEach(pricing::closeDay);
-        log.info("Day closed: {} drink prices reset to base", market.size());
-        return toResponses(market.stream().sorted(Comparator.comparing(Drink::getName)).toList());
     }
 
     /** The periodic market move, run by {@link MarketScheduler}. */

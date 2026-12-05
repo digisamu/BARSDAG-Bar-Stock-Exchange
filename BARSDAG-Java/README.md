@@ -50,7 +50,8 @@ the menu is empty).
 - In **Staff**, the admin creates an account for every bartender. There is no public sign-up.
 - Use the staff page on your own (staff/private) Wi-Fi, not the guest network: this is plain HTTP inside your venue.
 - At the end of the night an admin can press **Menu → Close the day…**: every drink keeps its closing price and goes
-  back to its base price for tomorrow.
+  back to its base price for tomorrow. If nobody does, the app closes the day by itself when the next business day
+  starts (06:00), or as soon as it is running again if the computer was off.
 
 ### Where is my data?
 
@@ -83,7 +84,9 @@ All settings with comments are in [`application.properties`](src/main/resources/
 | `BARSDAG_DEMO_DRINKS` | `false` | Add a demo menu on first start |
 
 `barsdag.business-day-start-hour` (default `6`) sets when a new business day begins, so a night that goes past
-midnight keeps one set of order numbers and one sales report.
+midnight keeps one set of order numbers and one sales report. At that hour the previous day is closed automatically
+unless an admin already closed it and nothing was sold afterwards; set `BARSDAG_AUTO_CLOSE_DAY=false` to only close
+days by hand.
 
 After **5 wrong passwords in a row** for one account from one device, that device has to wait a minute before
 trying that account again (`barsdag.security.max-failed-logins`, `login-lockout`). Other devices are not affected.

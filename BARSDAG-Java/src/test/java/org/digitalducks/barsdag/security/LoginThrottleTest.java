@@ -1,12 +1,10 @@
 package org.digitalducks.barsdag.security;
 
+import org.digitalducks.barsdag.support.MovableClock;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +13,7 @@ class LoginThrottleTest {
 
     private static final String TILL = "192.168.1.20";
 
-    private final MovableClock clock = new MovableClock(Instant.parse("2026-12-05T21:00:00Z"));
+    private final MovableClock clock = new MovableClock(LocalDateTime.parse("2026-12-05T21:00:00"));
     private final LoginThrottle throttle = new LoginThrottle(3, Duration.ofMinutes(1), clock);
 
     @Test
@@ -76,33 +74,6 @@ class LoginThrottleTest {
     private void failTimes(int times, String username, String address) {
         for (int i = 0; i < times; i++) {
             throttle.failed(username, address);
-        }
-    }
-
-    private static final class MovableClock extends Clock {
-        private Instant now;
-
-        MovableClock(Instant start) {
-            this.now = start;
-        }
-
-        void advance(Duration duration) {
-            now = now.plus(duration);
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
         }
     }
 }

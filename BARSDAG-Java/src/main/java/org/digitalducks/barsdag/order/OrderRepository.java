@@ -5,11 +5,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findAllByOrderByIdDesc(Pageable page);
+
+    boolean existsByCreatedAtAfter(LocalDateTime moment);
 
     /** Includes voided orders, so a number is never handed out twice on the same day. */
     @Query("select coalesce(max(o.number), 0) from Order o where o.businessDate = :day")
