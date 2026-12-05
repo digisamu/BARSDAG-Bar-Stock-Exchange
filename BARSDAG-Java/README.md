@@ -1,277 +1,148 @@
-# BARSDAG - Bar's Stock Exchange
+# BARSDAG – Bar Stock Exchange
 
-A Spring Boot-based bar beverage exchange application where drinks are traded like stocks on a stock exchange.
+A self-hosted "drinks stock market" for cafés and bars. Drink prices go up when people buy them and drift down
+when nobody does, and a big-screen price board shows it live. It runs on one computer in your venue: no cloud
+service, no external login provider and no database server to install.
 
-## Project Description
+- **Price board** (`/`): put it on a TV or projector. Updates every few seconds, with a ticker tape.
+- **Staff till** (`/staff.html`): bartenders tap drinks to build an order; each order gets a number for the day.
+- **Admin tools** on the same page: the menu, staff accounts, voiding orders, "close the day" and a daily sales report.
 
-BARSDAG is a REST API application for managing beverage sales with a dynamic pricing system based on supply and demand. The system tracks beverage sales and automatically adjusts prices based on purchase activity.
+## Quick start
 
-### Project Origin
+You need **Java 21 or newer** ([Adoptium Temurin](https://adoptium.net/) is fine). Nothing else.
 
-This project originated as a task during the probationary period at Rakuten. It was subsequently continued and further developed by the maintainer to implement additional features and improvements.
-
-## Key Features
-
-### 1. Drink Management (Drinks)
-- Get a list of all beverages with current prices
-- View information about a specific beverage
-- Track opening, current, and closing prices for each beverage
-- Sell beverages with automatic price adjustment
-
-### 2. Sales Tracking (Sales)
-- Record each beverage sale
-- Count total number of beverages sold
-- Count number of beverages sold by name
-- View all sales with timestamps
-
-### 3. Order Management (Orders)
-- Create new orders with beverages
-- Get order information by ID
-- View all orders
-- Delete orders
-
-### 4. Order Cart (OrderCart)
-- Structure for managing temporary orders
-
-## Architecture
-
-```
-BARSDAG/
-├── Drinks/                    # Drink management
-│   ├── Drink.java
-│   ├── DrinkDTO.java
-│   ├── DrinkRepository.java
-│   ├── DrinkController.java
-│   └── Services/
-│       ├── DrinkService.java
-│       └── DrinkServiceImplement.java
-├── Sales/                     # Sales management
-│   ├── Sale.java
-│   ├── SaleDTO.java
-│   ├── SaleRepository.java
-│   ├── SaleController.java
-│   └── Services/
-│       ├── SaleService.java
-│       └── SaleServiceImplement.java
-├── Orders/                    # Order management
-│   ├── Order.java
-│   ├── OrderDTO.java
-│   ├── OrderRepository.java
-│   ├── OrderController.java
-│   └── Services/
-│       ├── OrderService.java
-│       └── OrderServiceImplement.java
-├── OrderCarts/               # Order cart
-│   ├── OrderCart.java
-│   ├── OrderCartRepository.java
-│   └── Services/
-│       └── OrderCartService.java
-├── Exceptions/               # Exception handling
-│   ├── GlobalNotFoundException.java
-│   ├── GlobalNotFound.java
-│   └── GlobalNotFoundHandler.java
-└── SecondaryDTOs/           # Additional DTOs
-    └── CheckDTO.java
-```
-
-## API Endpoints
-
-### Drinks
-```
-GET  /public/drinks/all                           # Get all beverages
-GET  /public/drinks/id={drinkId}                  # Get beverage by ID
-POST /public/drinks/sell-id={drinkId}-qnt={qty}   # Sell a beverage
-```
-
-### Sales
-```
-GET /public/sales/all                             # Get all sales
-GET /public/sales/total-sold                      # Get total quantity sold
-GET /public/sales/sold-by-drink={drinkName}       # Get sales by drink name
-```
-
-### Orders
-```
-GET  /public/orders/all                           # Get all orders
-GET  /public/orders/id={orderId}                  # Get order by ID
-POST /public/orders/create                        # Create a new order
-DELETE /public/orders/delete={orderId}            # Delete an order
-```
-
-## Technology Stack
-
-- **Java 21** - Programming language
-- **Spring Boot 4.0.0** - Application framework
-- **Spring Data JPA** - ORM for database operations
-- **Spring Web** - REST controllers
-- **PostgreSQL** - Database (for production)
-- **H2** - Embedded database (for development)
-- **Hibernate** - JPA implementation
-- **Maven** - Dependency management
-
-## Installation and Running
-
-### Requirements
-- JDK 21 or higher
-- Maven 3.9+
-- PostgreSQL 15+ (for production)
-
-### Local Development with H2
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
+```powershell
 cd BARSDAG-Java
+.\mvnw.cmd package -DskipTests
+java -jar target\barsdag.jar
 ```
 
-2. Build the project:
-```bash
-mvnw clean package -DskipTests
+On macOS/Linux use `./mvnw package -DskipTests` and `java -jar target/barsdag.jar`.
+
+On the first start the app creates an `admin` account and prints its password in the console:
+
+```
+==============================================================
+ First start: created the admin account
+   username: admin
+   password: <random password>
+ Log in at /staff.html and change this password.
+==============================================================
 ```
 
-3. Run the application:
-```bash
-mvnw spring-boot:run
+Then open:
+
+| Page | Address | Who |
+|------|---------|-----|
+| Price board | http://localhost:8080/ | Everyone (no login) |
+| Staff till + admin | http://localhost:8080/staff.html | Staff accounts |
+
+Want to try it with some drinks right away? Start it with `--barsdag.seed-demo-drinks=true` (only adds drinks when
+the menu is empty).
+
+### Using it in the venue
+
+- Run the app on one computer that stays on during opening hours (the "bar PC").
+- Other devices on the same network (a TV with a browser, bartender tablets or phones) open
+  `http://<bar-pc-ip>:8080/` and `http://<bar-pc-ip>:8080/staff.html`. Find the IP with `ipconfig` (Windows) or
+  `ip addr` (Linux). On Windows, allow Java through the firewall for *private* networks when asked.
+- In **Staff**, the admin creates an account for every bartender. There is no public sign-up.
+- Use the staff page on your own (staff/private) Wi-Fi, not the guest network: this is plain HTTP inside your venue.
+- At the end of the night an admin can press **Menu → Close the day…**: every drink keeps its closing price and goes
+  back to its base price for tomorrow.
+
+### Where is my data?
+
+Everything is stored in the `data/` folder next to where you started the app (`data/barsdag.mv.db`).
+To back up, stop the app and copy that folder. Set `BARSDAG_DATA_DIR` to keep it somewhere else.
+
+## Configuration
+
+Set these as environment variables, or as `--name=value` arguments (e.g. `--barsdag.currency=EUR`).
+All settings with comments are in [`application.properties`](src/main/resources/application.properties).
+
+| Environment variable | Default | Meaning |
+|----------------------|---------|---------|
+| `BARSDAG_BAR_NAME` | `BARSDAG` | Name shown on the board and the staff page |
+| `BARSDAG_CURRENCY` | *(none)* | `$`, `€`, `₼` (shown before the price) or `EUR`, `AZN` (shown after) |
+| `PORT` | `8080` | Web port |
+| `BARSDAG_DATA_DIR` | `./data` | Folder of the embedded database |
+| `BARSDAG_ADMIN_USERNAME` | `admin` | Name of the first admin account (first start only) |
+| `BARSDAG_ADMIN_PASSWORD` | *(random)* | Password of the first admin account (first start only) |
+| `BARSDAG_ADMIN_RESET_PASSWORD` | `false` | Recovery: reset the admin account's password at startup (see Troubleshooting) |
+| `BARSDAG_JWT_SECRET` | *(random)* | 32+ characters to keep staff logged in across restarts |
+| `BARSDAG_DEMO_DRINKS` | `false` | Add a demo menu on first start |
+
+`barsdag.business-day-start-hour` (default `6`) sets when a new business day begins, so a night that goes past
+midnight keeps one set of order numbers and one sales report.
+
+### Pricing rules
+
+All prices are kept between **70 % and 130 % of the base price** you set for the drink.
+
+| When | What happens | Setting |
+|------|--------------|---------|
+| A drink is sold | It goes **up 2 % per unit**; every other drink goes **down 2 % per unit** | `barsdag.pricing.demand-step`, `competitor-step` |
+| Every 10 minutes | A drink that sold **8+ units** goes up 1 % | `adjust-interval`, `hot-threshold`, `drift-step` |
+| Every 10 minutes | A drink that sold **fewer than 3** drifts 1 % back toward its base price | `quiet-threshold` |
+| Close the day | Closing price is saved, the price goes back to base | |
+
+Every line of an order is charged the price at that moment, and the market moves before the next line, exactly
+as if the drinks had been rung up one by one. Concurrent sales from several tills are applied one at a time.
+
+### PostgreSQL (optional)
+
+The embedded database is enough for a venue. To use PostgreSQL instead:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "postgres"
+$env:DB_URL = "jdbc:postgresql://localhost:5432/barsdag"
+$env:DB_USERNAME = "barsdag"
+$env:DB_PASSWORD = "..."
+java -jar target\barsdag.jar
 ```
 
-The application will be available at: `http://localhost:8081`
+## Troubleshooting
 
-### Production with PostgreSQL
+**Startup fails with `Unable to establish loopback connection`** (Windows). Some security software blocks the
+socket file Java creates in `%TEMP%`. The app already moves it to `C:\Users\Public`; if that is blocked as well,
+start with another folder you can write to:
 
-1. Create a database:
-```sql
-CREATE DATABASE barsdag;
+```powershell
+java "-Djdk.net.unixdomain.tmpdir=$env:USERPROFILE" -jar target\barsdag.jar
 ```
 
-2. Edit `src/main/resources/application.properties`:
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/barsdag
-spring.datasource.username=postgres
-spring.datasource.password=your_password
+**Forgot the admin password.** Another admin can set a new one under **Staff → Set password**. If there is no
+other admin, stop the app and start it once with `--barsdag.admin.reset-password=true`: the `admin` account gets
+a new random password (printed in the console) and is re-enabled. Then restart normally without that option.
+
+## For developers
+
+```powershell
+.\mvnw.cmd test                  # unit tests for the pricing rules + end-to-end API tests
+.\mvnw.cmd spring-boot:run       # run from source
 ```
 
-3. Run the application:
-```bash
-mvnw spring-boot:run
+Spring Boot 4 (Java 21), Spring Security with locally signed JWTs, Spring Data JPA (H2 by default), and a
+plain HTML/JavaScript front end in `src/main/resources/static` with no build step.
+
+```
+src/main/java/org/digitalducks/barsdag
+├── config/     settings (BarsdagProperties), security rules, first-start setup
+├── security/   login tokens (JwtService) and the request filter
+├── user/       staff accounts, login, password changes
+├── drink/      the menu, the pricing rules (PricingEngine) and the periodic market move
+├── order/      orders, their sale lines and the daily sales report
+└── common/     error responses and the business-day clock
 ```
 
-## Pricing Logic
+The REST API is described in [API_TESTING.md](API_TESTING.md).
 
-### Automatic Price Change on Sale
-When a beverage is sold:
-1. The sold beverage price increases by 2% (`× 1.02`)
-2. Prices of all other beverages decrease by 2% (`× 0.98`)
+## Project origin
 
-### Periodic Price Adjustment
-Every 10 minutes (12:00 to 23:00), the system analyzes sales from the last 10 minutes:
-- If sales < 3 and price > (opening × 0.7): price decreases by 1% (`× 0.99`)
-- If sales > 7 and price < (opening × 1.3): price increases by 1% (`× 1.01`)
-
-## Usage Examples
-
-### Get all beverages
-```bash
-curl http://localhost:8081/public/drinks/all
-```
-
-### Sell a beverage
-```bash
-curl -X POST http://localhost:8081/public/drinks/sell-id=1-qnt=5
-```
-
-### Get sales statistics
-```bash
-curl http://localhost:8081/public/sales/total-sold
-curl http://localhost:8081/public/sales/sold-by-drink=Pina%20Colada
-```
-
-### Create an order
-```bash
-curl -X POST http://localhost:8081/public/orders/create \
-  -H "Content-Type: application/json" \
-  -d '{
-    "orderNumber": "ORD001",
-    "ordersDrinks": [1, 2, 3]
-  }'
-```
-
-## Data Structure
-
-### Drink (Beverage)
-```json
-{
-  "id": 1,
-  "name": "Pina Colada",
-  "description": "Tropical cocktail",
-  "openPrice": 10.0,
-  "priceRightNow": 10.5,
-  "closedPrice": null
-}
-```
-
-### Sale
-```json
-{
-  "id": 1,
-  "drinkId": 1,
-  "quantity": 5,
-  "saleTime": "2026-03-08T17:43:47"
-}
-```
-
-### Order
-```json
-{
-  "id": 1,
-  "orderNumber": "ORD001",
-  "ordersDrinks": [...]
-}
-```
-
-## Error Handling
-
-The application uses a global exception handler for all errors:
-
-```json
-{
-  "message": "Drink with id 999 not found.",
-  "cause": "java.util.NoSuchElementException",
-  "httpStatusCode": "NOT_FOUND"
-}
-```
-
-## Future Plans
-
-- [ ] Authentication and authorization
-- [ ] Price history for each beverage
-- [ ] More complex pricing system
-- [ ] Beverage popularity rating
-- [ ] WebSocket for real-time price updates
-- [ ] Payment system integration
-- [ ] Mobile application
-
-## Testing
-
-To run tests:
-```bash
-mvnw test
-```
+This project started as a task during a probation period at Rakuten and was later continued by DigitalDucks.
 
 ## License
 
-MIT License
-
-## Contacts
-
-- Development: DigitalDucks
-- Email: support@digitalducks.com
-
-## Changelog
-
-### v0.0.1 (2026-03-08)
-- Initial project release
-- Implemented basic CRUD operations
-- Beverage and sales management system
-- Automatic price adjustment
-- REST API for order management
-
+MIT, see [LICENSE](../LICENSE).
