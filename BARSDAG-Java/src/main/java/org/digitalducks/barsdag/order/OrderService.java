@@ -1,0 +1,114 @@
+package org.digitalducks.barsdag.order;
+
+import org.digitalducks.barsdag.common.ApiException;
+import org.digitalducks.barsdag.common.BusinessDay;
+import org.digitalducks.barsdag.drink.Drink;
+import org.digitalducks.barsdag.drink.DrinkRepository;
+import org.digitalducks.barsdag.drink.PricingEngine;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@Transactional
+public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+    private static final int MAX_LIST_SIZE = 200;
+
+    private final OrderRepository orders;
+    private final SaleRepository sales;
+    private final DrinkRepository drinks;
+    private final PricingEngine pricing;
+    private final BusinessDay businessDay;
+
+    public OrderService(OrderRepository orders, SaleRepository sales, DrinkRepository drinks, PricingEngine pricing,
+                        BusinessDay businessDay) {
+        this.orders = orders;
+        this.sales = sales;
+        this.drinks = drinks;
+        this.pricing = pricing;
+        this.businessDay = businessDay;
+    }
+
+    /**
+     * Sells the drinks of an order. Each line is charged the drink's current price, then the
+     * market moves before the next line, exactly as if they had been rung up one after another.
+     */
+    public OrderResponse place(PlaceOrderRequest request, String username) {
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        request.items().forEach(item -> quantities.merge(item.drinkId(), item.quantity(), Integer::sum));
+
+        // Locks every price until this order is committed, so concurrent sales are applied one at a time.
+        List<Drink> market = drinks.lockActive();
+        Map<Long, Drink> menu = market.stream().collect(Collectors.toMap(Drink::getId, Function.identity()));
+
+        LocalDateTime now = businessDay.now();
+        LocalDate day = businessDay.dateOf(now);
+        Order order = new Order(orders.lastNumberOn(day) + 1, day, now, username, blankToNull(request.note()));
+
+        quantities.forEach((drinkId, quantity) -> {
+            Drink drink = menu.get(drinkId);
+            if (drink == null) {
+                throw ApiException.badRequest("Drink " + drinkId + " is not on the menu.");
+            }
+            order.addSale(new Sale(drink, quantity, drink.getCurrentPrice(), now));
+            pricing.applySale(drink, quantity, market);
+        });
+
+        Order saved = orders.save(order);
+        log.info("Order {} by {}: {} line(s), total {}", saved.getNumber(), username, saved.getSales().size(),
+                saved.getTotal());
+        return OrderResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> latest(int limit) {
+        int size = Math.clamp(limit, 1, MAX_LIST_SIZE);
+        return orders.findAllByOrderByIdDesc(PageRequest.ofSize(size)).stream().map(OrderResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse get(Long id) {
+        return OrderResponse.from(find(id));
+    }
+
+    /**
+     * Removes a mistaken order and its sales from the books. Prices are not rolled back:
+     * the market has moved on since.
+     */
+    public void voidOrder(Long id, String username) {
+        Order order = find(id);
+        orders.delete(order);
+        log.info("Order {} of {} voided by {}", order.getNumber(), order.getBusinessDate(), username);
+    }
+
+    @Transactional(readOnly = true)
+    public SalesSummary summary(LocalDate day) {
+        LocalDate date = day != null ? day : businessDay.today();
+        List<DrinkSales> perDrink = sales.salesPerDrinkOn(date);
+        long units = perDrink.stream().mapToLong(DrinkSales::unitsSold).sum();
+        BigDecimal revenue = perDrink.stream().map(DrinkSales::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SalesSummary(date, businessDay.startOf(date), businessDay.endOf(date),
+                orders.countByBusinessDate(date), units, PricingEngine.money(revenue), perDrink);
+    }
+
+    private Order find(Long id) {
+        return orders.findById(id).orElseThrow(() -> ApiException.notFound("Order " + id + " not found."));
+    }
+
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
+    }
+}

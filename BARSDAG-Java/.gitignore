@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### BARSDAG runtime data (embedded database) ###
+data/
