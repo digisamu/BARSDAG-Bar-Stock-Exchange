@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BARSDAG</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="board-page" data-title-suffix=" · Price board">
+  <header class="board-header">
+    <div>
+      <h1 id="bar-name" class="bar-name">BARSDAG</h1>
+      <p class="tagline">Bar stock exchange · prices move with every order</p>
+    </div>
+    <div class="board-meta">
+      <div id="clock" class="clock"></div>
+      <div id="status" class="status"></div>
+    </div>
+  </header>
+
+  <main id="board" class="board-grid" aria-live="polite"></main>
+
+  <footer class="ticker" aria-hidden="true">
+    <div id="ticker" class="ticker-track"></div>
+  </footer>
+
+  <a class="staff-link" href="staff.html">Staff</a>
+
+  <script src="js/api.js"></script>
+  <script src="js/board.js"></script>
+</body>
+</html>
