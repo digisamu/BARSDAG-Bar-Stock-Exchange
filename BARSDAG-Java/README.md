@@ -153,6 +153,10 @@ java "-Djdk.net.unixdomain.tmpdir=$env:USERPROFILE" -jar target\barsdag.jar
 **"Too many wrong passwords. Try again in … seconds."** Wait until the time is up, then use the right
 password. Only that account on that device is paused.
 
+**Startup fails with `Found non-empty schema(s) ... but no schema history table`.** The `data/` folder was made
+by a development build from before the database migrations existed. Move that folder away (or set
+`BARSDAG_DATA_DIR` to a new one) and start again.
+
 **Forgot the admin password.** Another admin can set a new one under **Staff → Set password**. If there is no
 other admin, stop the app and start it once with `--barsdag.admin.reset-password=true`: the `admin` account gets
 a new random password (printed in the console) and is re-enabled. Then restart normally without that option.
@@ -160,22 +164,27 @@ a new random password (printed in the console) and is re-enabled. Then restart n
 ## For developers
 
 ```powershell
-.\mvnw.cmd test                  # unit tests for the pricing rules + end-to-end API tests
+.\mvnw.cmd test                  # pricing rules, login limits, day close, backups + end-to-end API tests
 .\mvnw.cmd spring-boot:run       # run from source
 ```
 
-Spring Boot 4 (Java 21), Spring Security with locally signed JWTs, Spring Data JPA (H2 by default), and a
+Spring Boot 4 (Java 21), Spring Security with locally signed JWTs, Spring Data JPA (H2 by default), Flyway, and a
 plain HTML/JavaScript front end in `src/main/resources/static` with no build step.
 
 ```
 src/main/java/org/digitalducks/barsdag
 ├── config/     settings (BarsdagProperties), security rules, first-start setup
-├── security/   login tokens (JwtService) and the request filter
+├── security/   login tokens (JwtService), the request filter, the wrong-password limit
 ├── user/       staff accounts, login, password changes
-├── drink/      the menu, the pricing rules (PricingEngine) and the periodic market move
+├── drink/      the menu, the pricing rules (PricingEngine), the periodic market move, closing the day
 ├── order/      orders, their sale lines and the daily sales report
+├── backup/     database backups
 └── common/     error responses and the business-day clock
 ```
+
+**Database changes** go in a new Flyway migration, `src/main/resources/db/migration/V2__what_changed.sql`, written
+so it runs on both H2 and PostgreSQL. Never edit a migration that has already been used: the app refuses to start
+if a released migration has changed. Hibernate only validates the tables (`ddl-auto=validate`).
 
 The REST API is described in [API_TESTING.md](API_TESTING.md).
 
