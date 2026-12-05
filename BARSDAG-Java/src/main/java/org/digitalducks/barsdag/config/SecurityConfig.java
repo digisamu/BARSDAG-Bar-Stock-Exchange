@@ -66,7 +66,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/drinks/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.DELETE, "/api/orders/**").hasRole(ADMIN)
                         .requestMatchers("/api/orders/**").hasAnyRole(STAFF, ADMIN)
-                        .requestMatchers("/api/sales/**", "/api/users/**").hasRole(ADMIN)
+                        .requestMatchers("/api/sales/**", "/api/users/**", "/api/backups/**").hasRole(ADMIN)
                         .requestMatchers("/api/**").authenticated()
                         // The board and staff pages are static files; their data calls are protected above.
                         .anyRequest().permitAll())

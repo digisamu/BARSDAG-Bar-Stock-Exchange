@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.Duration;
 
 /**
@@ -32,10 +33,16 @@ public record BarsdagProperties(
         @DefaultValue("true") boolean autoCloseDay,
         @DefaultValue @Valid Admin admin,
         @DefaultValue @Valid Security security,
-        @DefaultValue @Valid Pricing pricing) {
+        @DefaultValue @Valid Pricing pricing,
+        @DefaultValue @Valid Backup backup) {
 
     public BarsdagProperties {
         currency = currency == null ? "" : currency.strip();
+    }
+
+    /** Where backups go: {@code barsdag.backup.dir}, or {@code <data-dir>/backups}. */
+    public Path backupFolder() {
+        return backup.dir().isBlank() ? Path.of(dataDir, "backups") : Path.of(backup.dir());
     }
 
     /**
@@ -63,6 +70,19 @@ public record BarsdagProperties(
 
         public Security {
             jwtSecret = jwtSecret == null ? "" : jwtSecret;
+        }
+    }
+
+    /**
+     * @param dir  folder for backup files; empty means {@code <data-dir>/backups}
+     * @param keep how many backup files to keep; older ones are deleted
+     */
+    public record Backup(
+            @DefaultValue("") String dir,
+            @DefaultValue("30") @Min(1) int keep) {
+
+        public Backup {
+            dir = dir == null ? "" : dir.strip();
         }
     }
 

@@ -63,8 +63,25 @@ somewhere else.
 | `data/barsdag.mv.db` | The database |
 | `data/jwt.secret` | Key that signs logins. Delete it (with the app stopped) to log everyone out |
 | `data/logs/` | Log files, one per day, 30 days kept |
+| `data/backups/` | A backup of the database for every closed day, 30 kept |
 
-To back up, stop the app and copy that folder.
+### Backups
+
+Every time a day is closed (by hand or automatically) the app writes a backup such as
+`data/backups/barsdag-20261206-060500.zip` while it keeps running. Only the newest 30 are kept.
+
+A backup on the same computer does not help if the disk dies. Point `BARSDAG_BACKUP_DIR` at a USB stick or a
+folder that is synced to the cloud (OneDrive, Google Drive, Dropbox), or copy the files somewhere else now and then.
+An admin can also make a backup at any time with `POST /api/backups` (see [API_TESTING.md](API_TESTING.md)).
+
+**To restore a backup:**
+
+1. Stop the app.
+2. Move `data/barsdag.mv.db` somewhere safe (do not delete it yet).
+3. Unzip the backup into the `data/` folder; it contains a single `barsdag.mv.db`.
+4. Start the app and check the menu and the last report.
+
+Backups are built in for the embedded database only. With PostgreSQL, use `pg_dump`.
 
 ## Configuration
 
@@ -76,7 +93,8 @@ All settings with comments are in [`application.properties`](src/main/resources/
 | `BARSDAG_BAR_NAME` | `BARSDAG` | Name shown on the board and the staff page |
 | `BARSDAG_CURRENCY` | *(none)* | `$`, `€`, `₼` (shown before the price) or `EUR`, `AZN` (shown after) |
 | `PORT` | `8080` | Web port |
-| `BARSDAG_DATA_DIR` | `./data` | Folder for the database, login key and logs |
+| `BARSDAG_DATA_DIR` | `./data` | Folder for the database, login key, logs and backups |
+| `BARSDAG_BACKUP_DIR` | `<data dir>/backups` | Where backups go; `barsdag.backup.keep` (default `30`) sets how many are kept |
 | `BARSDAG_ADMIN_USERNAME` | `admin` | Name of the first admin account (first start only) |
 | `BARSDAG_ADMIN_PASSWORD` | *(random)* | Password of the first admin account (first start only) |
 | `BARSDAG_ADMIN_RESET_PASSWORD` | `false` | Recovery: reset the admin account's password at startup (see Troubleshooting) |

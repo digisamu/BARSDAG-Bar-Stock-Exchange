@@ -27,7 +27,7 @@ not allowed to do this, `429` means too many wrong passwords (see below).
 | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `POST /api/drinks/{id}/sell` | | ✓ | ✓ |
 | `DELETE /api/orders/{id}` (void) | | | ✓ |
 | `POST/PUT/DELETE /api/drinks...`, `GET /api/drinks/archived`, `POST /api/drinks/close-day` | | | ✓ |
-| `/api/users...`, `GET /api/sales/summary` | | | ✓ |
+| `/api/users...`, `GET /api/sales/summary`, `/api/backups...` | | | ✓ |
 
 ## Walkthrough with curl
 
@@ -149,3 +149,17 @@ curl -s "http://localhost:8080/api/sales/summary?day=2026-12-05" -H "Authorizati
 
 Without `day` it reports the current business day. Voided orders are left out of `orders`, `unitsSold` and
 `revenue` and counted in `voidedOrders` / `voidedTotal` instead.
+
+### Backups (admin, embedded database only)
+
+```bash
+curl -s -X POST http://localhost:8080/api/backups -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{ "name": "barsdag-20261206-021500.zip", "sizeBytes": 48211, "createdAt": "2026-12-06T02:15:00" }
+```
+
+- `GET /api/backups` lists the backups, newest first.
+- `GET /api/backups/{name}` downloads one (`curl -OJ ...`).
+- A backup is also made automatically every time a day is closed. With PostgreSQL these endpoints answer `409`.

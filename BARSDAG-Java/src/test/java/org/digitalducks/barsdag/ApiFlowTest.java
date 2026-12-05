@@ -90,6 +90,9 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.unitsSold").value(4))
                 .andExpect(jsonPath("$.revenue").value(11.88));
         mvc.perform(as(staff, get("/api/sales/summary"))).andExpect(status().isForbidden());
+        mvc.perform(as(staff, get("/api/backups"))).andExpect(status().isForbidden());
+        // This test runs on an in-memory database, which has no files to back up
+        mvc.perform(as(admin, post("/api/backups"))).andExpect(status().isConflict());
 
         // Only an admin can void an order; it stays on record but leaves the revenue
         mvc.perform(as(staff, delete("/api/orders/" + id(quickSale)))).andExpect(status().isForbidden());
