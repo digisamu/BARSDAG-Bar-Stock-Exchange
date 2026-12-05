@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Runs the app end to end over HTTP on an in-memory database, the way the web app uses it. */
 @SpringBootTest(properties = {
+        "barsdag.data-dir=target/test-data",
         "spring.datasource.url=jdbc:h2:mem:barsdag-test;DB_CLOSE_DELAY=-1",
         "barsdag.admin.username=boss",
         "barsdag.admin.password=boss-password",

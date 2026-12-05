@@ -54,8 +54,16 @@ the menu is empty).
 
 ### Where is my data?
 
-Everything is stored in the `data/` folder next to where you started the app (`data/barsdag.mv.db`).
-To back up, stop the app and copy that folder. Set `BARSDAG_DATA_DIR` to keep it somewhere else.
+Everything is stored in the `data/` folder next to where you started the app. Set `BARSDAG_DATA_DIR` to keep it
+somewhere else.
+
+| Path | What it is |
+|------|------------|
+| `data/barsdag.mv.db` | The database |
+| `data/jwt.secret` | Key that signs logins. Delete it (with the app stopped) to log everyone out |
+| `data/logs/` | Log files, one per day, 30 days kept |
+
+To back up, stop the app and copy that folder.
 
 ## Configuration
 
@@ -67,11 +75,11 @@ All settings with comments are in [`application.properties`](src/main/resources/
 | `BARSDAG_BAR_NAME` | `BARSDAG` | Name shown on the board and the staff page |
 | `BARSDAG_CURRENCY` | *(none)* | `$`, `€`, `₼` (shown before the price) or `EUR`, `AZN` (shown after) |
 | `PORT` | `8080` | Web port |
-| `BARSDAG_DATA_DIR` | `./data` | Folder of the embedded database |
+| `BARSDAG_DATA_DIR` | `./data` | Folder for the database, login key and logs |
 | `BARSDAG_ADMIN_USERNAME` | `admin` | Name of the first admin account (first start only) |
 | `BARSDAG_ADMIN_PASSWORD` | *(random)* | Password of the first admin account (first start only) |
 | `BARSDAG_ADMIN_RESET_PASSWORD` | `false` | Recovery: reset the admin account's password at startup (see Troubleshooting) |
-| `BARSDAG_JWT_SECRET` | *(random)* | 32+ characters to keep staff logged in across restarts |
+| `BARSDAG_JWT_SECRET` | *(from `data/jwt.secret`)* | Only for several servers sharing logins: 32+ characters |
 | `BARSDAG_DEMO_DRINKS` | `false` | Add a demo menu on first start |
 
 `barsdag.business-day-start-hour` (default `6`) sets when a new business day begins, so a night that goes past

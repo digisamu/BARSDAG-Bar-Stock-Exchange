@@ -21,6 +21,8 @@ import java.time.Duration;
 @Validated
 @ConfigurationProperties("barsdag")
 public record BarsdagProperties(
+        /* Folder for everything the app keeps: database, login key, logs, backups. */
+        @DefaultValue("./data") @NotBlank String dataDir,
         @DefaultValue("BARSDAG") @NotBlank String barName,
         @DefaultValue("") String currency,
         @DefaultValue("false") boolean seedDemoDrinks,

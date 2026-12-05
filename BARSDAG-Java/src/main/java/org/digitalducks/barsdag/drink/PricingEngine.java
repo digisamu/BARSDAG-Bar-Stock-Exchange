@@ -1,6 +1,7 @@
 package org.digitalducks.barsdag.drink;
 
 import org.digitalducks.barsdag.config.BarsdagProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -26,8 +27,13 @@ public class PricingEngine {
 
     private final BarsdagProperties.Pricing rules;
 
+    @Autowired
     public PricingEngine(BarsdagProperties properties) {
-        this.rules = properties.pricing();
+        this(properties.pricing());
+    }
+
+    public PricingEngine(BarsdagProperties.Pricing rules) {
+        this.rules = rules;
     }
 
     public static BigDecimal money(BigDecimal amount) {

@@ -12,14 +12,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PricingEngineTest {
 
-    private final PricingEngine pricing = new PricingEngine(new BarsdagProperties(
-            "Test bar", "", false, 6,
-            new BarsdagProperties.Admin("admin", "", false),
-            new BarsdagProperties.Security("", Duration.ofHours(12)),
-            new BarsdagProperties.Pricing(
-                    new BigDecimal("0.02"), new BigDecimal("0.02"),
-                    new BigDecimal("0.70"), new BigDecimal("1.30"),
-                    Duration.ofMinutes(10), new BigDecimal("0.01"), 8, 3)));
+    private final PricingEngine pricing = new PricingEngine(new BarsdagProperties.Pricing(
+            new BigDecimal("0.02"), new BigDecimal("0.02"),
+            new BigDecimal("0.70"), new BigDecimal("1.30"),
+            Duration.ofMinutes(10), new BigDecimal("0.01"), 8, 3));
 
     private Drink beer;
     private Drink wine;
