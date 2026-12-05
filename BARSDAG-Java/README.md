@@ -100,6 +100,8 @@ All settings with comments are in [`application.properties`](src/main/resources/
 | `BARSDAG_ADMIN_RESET_PASSWORD` | `false` | Recovery: reset the admin account's password at startup (see Troubleshooting) |
 | `BARSDAG_JWT_SECRET` | *(from `data/jwt.secret`)* | Only for several servers sharing logins: 32+ characters |
 | `BARSDAG_DEMO_DRINKS` | `false` | Add a demo menu on first start |
+| `BARSDAG_AUTO_CLOSE_DAY` | `true` | Close the previous day by itself when a new business day starts |
+| `BARSDAG_CORS_ALLOWED_ORIGINS` | *(none)* | Other websites allowed to call the API from a browser, comma separated |
 
 `barsdag.business-day-start-hour` (default `6`) sets when a new business day begins, so a night that goes past
 midnight keeps one set of order numbers and one sales report. At that hour the previous day is closed automatically
@@ -108,6 +110,9 @@ days by hand.
 
 After **5 wrong passwords in a row** for one account from one device, that device has to wait a minute before
 trying that account again (`barsdag.security.max-failed-logins`, `login-lockout`). Other devices are not affected.
+
+**Health check.** `GET /actuator/health` answers `{"status":"UP"}` (or `503` when the database or disk has a
+problem), for an uptime monitor or a watchdog script. No other details or management endpoints are exposed.
 
 ### Pricing rules
 

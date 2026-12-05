@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -25,7 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:barsdag-test;DB_CLOSE_DELAY=-1",
         "barsdag.admin.username=boss",
         "barsdag.admin.password=boss-password",
-        "barsdag.pricing.adjust-interval=1h"
+        "barsdag.pricing.adjust-interval=1h",
+        "barsdag.cors.allowed-origins=http://board.local:3000"
 })
 @AutoConfigureMockMvc
 class ApiFlowTest {
@@ -166,6 +168,29 @@ class ApiFlowTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(as(admin, delete("/api/users/" + self)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onlyListedWebsitesMayCallTheApiFromABrowser() throws Exception {
+        mvc.perform(options("/api/orders")
+                        .header(HttpHeaders.ORIGIN, "http://board.local:3000")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://board.local:3000"));
+        mvc.perform(options("/api/orders")
+                        .header(HttpHeaders.ORIGIN, "http://elsewhere.example")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theHealthCheckIsPublicAndSaysNothingElse() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist());
+        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
     }
 
     @Test

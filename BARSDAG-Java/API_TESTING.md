@@ -17,6 +17,9 @@ Errors always look like this ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 `401` means not logged in (or the token expired / the account was disabled), `403` means the account's role is
 not allowed to do this, `429` means too many wrong passwords (see below).
 
+Browsers only let pages from other websites call the API if those websites are listed in
+`BARSDAG_CORS_ALLOWED_ORIGINS`. `GET /actuator/health` is public and returns only `{"status":"UP"}`.
+
 ## Who can call what
 
 | Endpoint | Public | STAFF | ADMIN |

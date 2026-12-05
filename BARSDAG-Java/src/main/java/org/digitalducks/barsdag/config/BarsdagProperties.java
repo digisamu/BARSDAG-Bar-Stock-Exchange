@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 /**
  * Everything a venue can tune, bound from {@code barsdag.*} in application.properties
@@ -34,7 +35,8 @@ public record BarsdagProperties(
         @DefaultValue @Valid Admin admin,
         @DefaultValue @Valid Security security,
         @DefaultValue @Valid Pricing pricing,
-        @DefaultValue @Valid Backup backup) {
+        @DefaultValue @Valid Backup backup,
+        @DefaultValue @Valid Cors cors) {
 
     public BarsdagProperties {
         currency = currency == null ? "" : currency.strip();
@@ -83,6 +85,20 @@ public record BarsdagProperties(
 
         public Backup {
             dir = dir == null ? "" : dir.strip();
+        }
+    }
+
+    /**
+     * @param allowedOrigins other websites (e.g. {@code https://board.example.com}) whose pages may call the API
+     *                       from the browser. Empty: only this app's own pages.
+     */
+    public record Cors(@DefaultValue List<String> allowedOrigins) {
+
+        public Cors {
+            allowedOrigins = allowedOrigins == null ? List.of() : allowedOrigins.stream()
+                    .map(String::strip)
+                    .filter(origin -> !origin.isEmpty())
+                    .toList();
         }
     }
 
