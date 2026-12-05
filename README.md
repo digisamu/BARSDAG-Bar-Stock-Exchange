@@ -2,7 +2,8 @@
 
 A self-hosted "drinks stock market" for cafés and bars: prices rise when a drink sells and drift back when it
 doesn't, a live price board for the TV, and a simple till for the staff. It runs on a single computer in the venue,
-with no cloud service, no external login provider and no database to install.
+with no cloud service, no external login provider and no database to install. It closes the business day by
+itself, backs up its database every day, and keeps staff logged in across restarts.
 
 ```powershell
 cd BARSDAG-Java

@@ -53,6 +53,33 @@ the menu is empty).
   back to its base price for tomorrow. If nobody does, the app closes the day by itself when the next business day
   starts (06:00), or as soon as it is running again if the computer was off.
 
+### Before the first night
+
+1. Log in as `admin` and change the password (**Account** tab of the staff page).
+2. Set your venue's name and currency (`BARSDAG_BAR_NAME`, `BARSDAG_CURRENCY`, see [Configuration](#configuration)).
+3. Build the menu and create an account for every bartender.
+4. Point `BARSDAG_BACKUP_DIR` at a USB stick or a cloud-synced folder (see [Backups](#backups)).
+5. Turn off sleep on the bar PC while the venue is open, and start the app automatically (below).
+
+### Start it automatically (Windows)
+
+Copy `target\barsdag.jar` to a folder of its own, e.g. `C:\barsdag`, then run this once in PowerShell. The app
+starts in the background when you log in to Windows, restarts if it crashes, and keeps its data in
+`C:\barsdag\data`:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "javaw.exe" -Argument "-jar C:\barsdag\barsdag.jar" -WorkingDirectory "C:\barsdag"
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName "BARSDAG" -Action $action -Trigger (New-ScheduledTaskTrigger -AtLogOn) -Settings $settings
+```
+
+Settings go in the task as arguments (`-jar C:\barsdag\barsdag.jar --barsdag.currency=EUR`) or as user environment
+variables. Without a console window, the first admin password is in `C:\barsdag\data\logs\barsdag.log`.
+Stop it with `Stop-ScheduledTask BARSDAG`, remove it with `Unregister-ScheduledTask BARSDAG`.
+
+On Linux, use a systemd service with `WorkingDirectory=/opt/barsdag`, `ExecStart=/usr/bin/java -jar barsdag.jar`
+and `Restart=on-failure`.
+
 ### Where is my data?
 
 Everything is stored in the `data/` folder next to where you started the app. Set `BARSDAG_DATA_DIR` to keep it
@@ -141,6 +168,8 @@ java -jar target\barsdag.jar
 ```
 
 ## Troubleshooting
+
+Start with the log: `data/logs/barsdag.log` records logins, orders, voids, day closes, backups and errors.
 
 **Startup fails with `Unable to establish loopback connection`** (Windows). Some security software blocks the
 socket file Java creates in `%TEMP%`. The app already moves it to `C:\Users\Public`; if that is blocked as well,
