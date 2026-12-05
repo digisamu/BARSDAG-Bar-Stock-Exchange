@@ -85,13 +85,18 @@ public class OrderService {
     }
 
     /**
-     * Removes a mistaken order and its sales from the books. Prices are not rolled back:
-     * the market has moved on since.
+     * Cancels a mistaken order. It stays on record (who voided it and when) but no longer counts as a sale.
+     * Prices are not rolled back: the market has moved on since.
      */
-    public void voidOrder(Long id, String username) {
+    public OrderResponse voidOrder(Long id, String username) {
         Order order = find(id);
-        orders.delete(order);
-        log.info("Order {} of {} voided by {}", order.getNumber(), order.getBusinessDate(), username);
+        if (order.isVoided()) {
+            throw ApiException.conflict("Order " + OrderResponse.format(order.getNumber()) + " is already voided.");
+        }
+        order.markVoided(businessDay.now(), username);
+        log.info("Order {} of {} ({}) voided by {}", order.getNumber(), order.getBusinessDate(), order.getTotal(),
+                username);
+        return OrderResponse.from(order);
     }
 
     @Transactional(readOnly = true)
@@ -100,8 +105,10 @@ public class OrderService {
         List<DrinkSales> perDrink = sales.salesPerDrinkOn(date);
         long units = perDrink.stream().mapToLong(DrinkSales::unitsSold).sum();
         BigDecimal revenue = perDrink.stream().map(DrinkSales::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
+        OrderTotals voided = orders.voidedTotalsOn(date);
         return new SalesSummary(date, businessDay.startOf(date), businessDay.endOf(date),
-                orders.countByBusinessDate(date), units, PricingEngine.money(revenue), perDrink);
+                orders.totalsOn(date).count(), units, PricingEngine.money(revenue),
+                voided.count(), PricingEngine.money(voided.total()), perDrink);
     }
 
     private Order find(Long id) {

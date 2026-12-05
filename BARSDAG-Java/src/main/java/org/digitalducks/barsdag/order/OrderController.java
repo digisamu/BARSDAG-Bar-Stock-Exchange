@@ -42,10 +42,10 @@ public class OrderController {
         return orderService.place(request, authentication.getName());
     }
 
+    /** Voids the order (it stays on record). Returns the voided order. */
     @DeleteMapping("/api/orders/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void voidOrder(@PathVariable Long id, Authentication authentication) {
-        orderService.voidOrder(id, authentication.getName());
+    public OrderResponse voidOrder(@PathVariable Long id, Authentication authentication) {
+        return orderService.voidOrder(id, authentication.getName());
     }
 
     /** Totals for one business day (default: today). */

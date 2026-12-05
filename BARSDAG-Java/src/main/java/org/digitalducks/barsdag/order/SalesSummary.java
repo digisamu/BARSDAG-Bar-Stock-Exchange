@@ -5,7 +5,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** What one business day brought in. */
+/**
+ * What one business day brought in. Voided orders are not part of {@code orders}, {@code unitsSold} or
+ * {@code revenue}; they are counted separately so the till can be reconciled.
+ */
 public record SalesSummary(
         LocalDate day,
         LocalDateTime from,
@@ -13,5 +16,7 @@ public record SalesSummary(
         long orders,
         long unitsSold,
         BigDecimal revenue,
+        long voidedOrders,
+        BigDecimal voidedTotal,
         List<DrinkSales> drinks) {
 }

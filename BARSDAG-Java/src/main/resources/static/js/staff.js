@@ -270,8 +270,7 @@
 
   function renderOrders(main) {
     const body = el('tbody');
-    const headers = ['#', 'Time', 'By', 'Items', 'Note', 'Total'];
-    if (isAdmin()) headers.push('');
+    const headers = ['#', 'Time', 'By', 'Items', 'Note', 'Total', ''];
 
     main.append(el('section', { class: 'panel' },
       el('div', { class: 'panel-head' }, el('h2', {}, 'Latest orders'), button('Refresh', load, 'ghost')),
@@ -281,7 +280,7 @@
       const voidButton = isAdmin() && el('button', {
         type: 'button', class: 'small danger',
         onclick: () => {
-          if (!confirm(`Void order #${order.number}? It is removed from the sales report. Prices are not changed back.`)) return;
+          if (!confirm(`Void order #${order.number}? It stays on record but no longer counts as a sale. Prices are not changed back.`)) return;
           busy(voidButton, async () => {
             await api.del('/api/orders/' + order.id);
             toast(`Order #${order.number} voided`);
@@ -289,14 +288,15 @@
           });
         },
       }, 'Void');
-      return el('tr', {},
+      const voidedLabel = order.voided && el('span', { class: 'muted small', title: `Voided by ${order.voidedBy}` }, 'Voided');
+      return el('tr', { class: order.voided ? 'voided' : null },
         el('td', {}, el('b', {}, order.number)),
         el('td', {}, when(order.createdAt)),
         el('td', {}, order.createdBy),
         el('td', {}, order.items.map((line) => `${line.quantity}× ${line.drinkName}`).join(', ')),
         el('td', { class: 'muted' }, order.note || ''),
         el('td', { class: 'num' }, money(order.total)),
-        isAdmin() && el('td', {}, voidButton));
+        el('td', {}, voidedLabel || voidButton));
     }
 
     async function load() {

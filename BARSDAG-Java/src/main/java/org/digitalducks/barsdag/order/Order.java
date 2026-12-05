@@ -48,6 +48,13 @@ public class Order {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
+    /** Set when an admin voids the order. Voided orders stay on record but do not count as sales. */
+    @Column(name = "voided_at")
+    private LocalDateTime voidedAt;
+
+    @Column(name = "voided_by", length = 50)
+    private String voidedBy;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<Sale> sales = new ArrayList<>();
@@ -68,6 +75,23 @@ public class Order {
         sale.setOrder(this);
         sales.add(sale);
         total = total.add(sale.getLineTotal());
+    }
+
+    public void markVoided(LocalDateTime at, String by) {
+        this.voidedAt = at;
+        this.voidedBy = by;
+    }
+
+    public boolean isVoided() {
+        return voidedAt != null;
+    }
+
+    public LocalDateTime getVoidedAt() {
+        return voidedAt;
+    }
+
+    public String getVoidedBy() {
+        return voidedBy;
     }
 
     public Long getId() {

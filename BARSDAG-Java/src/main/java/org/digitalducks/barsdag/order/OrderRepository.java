@@ -11,8 +11,19 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findAllByOrderByIdDesc(Pageable page);
 
+    /** Includes voided orders, so a number is never handed out twice on the same day. */
     @Query("select coalesce(max(o.number), 0) from Order o where o.businessDate = :day")
     int lastNumberOn(LocalDate day);
 
-    long countByBusinessDate(LocalDate day);
+    @Query("""
+            select new org.digitalducks.barsdag.order.OrderTotals(count(o), sum(o.total))
+            from Order o
+            where o.businessDate = :day and o.voidedAt is null""")
+    OrderTotals totalsOn(LocalDate day);
+
+    @Query("""
+            select new org.digitalducks.barsdag.order.OrderTotals(count(o), sum(o.total))
+            from Order o
+            where o.businessDate = :day and o.voidedAt is not null""")
+    OrderTotals voidedTotalsOn(LocalDate day);
 }

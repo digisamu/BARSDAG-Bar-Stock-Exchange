@@ -237,6 +237,8 @@ button.big { padding: .85rem 1.5rem; font-size: 1.1rem; flex: 1; }
 .table .actions > * + * { margin-left: .4rem; }
 .table .actions input { width: 10rem; }
 .table tr.editing input { width: 100%; }
+.table tr.voided td { color: var(--muted); }
+.table tr.voided td:not(:last-child) { text-decoration: line-through; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
 .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem; display: grid; }

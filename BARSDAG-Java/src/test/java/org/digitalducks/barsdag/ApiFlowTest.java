@@ -89,10 +89,20 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.revenue").value(11.88));
         mvc.perform(as(staff, get("/api/sales/summary"))).andExpect(status().isForbidden());
 
-        // Only an admin can void an order
+        // Only an admin can void an order; it stays on record but leaves the revenue
         mvc.perform(as(staff, delete("/api/orders/" + id(quickSale)))).andExpect(status().isForbidden());
-        mvc.perform(as(admin, delete("/api/orders/" + id(quickSale)))).andExpect(status().isNoContent());
-        mvc.perform(as(admin, get("/api/sales/summary"))).andExpect(jsonPath("$.orders").value(1));
+        mvc.perform(as(admin, delete("/api/orders/" + id(quickSale))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.voided").value(true))
+                .andExpect(jsonPath("$.voidedBy").value("boss"));
+        mvc.perform(as(admin, delete("/api/orders/" + id(quickSale)))).andExpect(status().isConflict());
+        mvc.perform(as(staff, get("/api/orders/" + id(quickSale)))).andExpect(jsonPath("$.voided").value(true));
+        mvc.perform(as(admin, get("/api/sales/summary")))
+                .andExpect(jsonPath("$.orders").value(1))
+                .andExpect(jsonPath("$.unitsSold").value(3))
+                .andExpect(jsonPath("$.revenue").value(9.92))
+                .andExpect(jsonPath("$.voidedOrders").value(1))
+                .andExpect(jsonPath("$.voidedTotal").value(1.96));
 
         // Archiving takes a drink off the board but keeps it for the admin
         mvc.perform(as(admin, delete("/api/drinks/" + cola))).andExpect(status().isNoContent());

@@ -109,7 +109,7 @@ curl -s -X POST http://localhost:8080/api/orders \
 ```json
 {
   "id": 1, "number": "001", "createdAt": "2026-12-05T22:31:04", "createdBy": "anna", "note": "table 4",
-  "total": 9.92,
+  "total": 9.92, "voided": false, "voidedAt": null, "voidedBy": null,
   "items": [
     { "drinkId": 1, "drinkName": "Lager", "quantity": 2, "unitPrice": 4.00, "lineTotal": 8.00 },
     { "drinkId": 2, "drinkName": "Cola",  "quantity": 1, "unitPrice": 1.92, "lineTotal": 1.92 }
@@ -121,7 +121,9 @@ curl -s -X POST http://localhost:8080/api/orders \
 - Quantities are 1–99 per line; a drink listed twice is added up.
 - Quick sale of one drink: `POST /api/drinks/{id}/sell?quantity=1` (same response).
 - `GET /api/orders?limit=50` lists the latest orders, `GET /api/orders/{id}` one order.
-- `DELETE /api/orders/{id}` voids an order (admin). Prices are not rolled back.
+- `DELETE /api/orders/{id}` voids an order (admin) and returns it with `"voided": true`, `voidedAt` and
+  `voidedBy`. The order stays on record but no longer counts as a sale; voiding it twice gives `409`.
+  Prices are not rolled back.
 
 ### Daily report (admin)
 
@@ -132,7 +134,7 @@ curl -s "http://localhost:8080/api/sales/summary?day=2026-12-05" -H "Authorizati
 ```json
 {
   "day": "2026-12-05", "from": "2026-12-05T06:00:00", "to": "2026-12-06T06:00:00",
-  "orders": 2, "unitsSold": 4, "revenue": 11.88,
+  "orders": 2, "unitsSold": 4, "revenue": 11.88, "voidedOrders": 0, "voidedTotal": 0.00,
   "drinks": [
     { "drinkId": 1, "name": "Lager", "unitsSold": 2, "revenue": 8.00 },
     { "drinkId": 2, "name": "Cola",  "unitsSold": 2, "revenue": 3.88 }
@@ -140,4 +142,5 @@ curl -s "http://localhost:8080/api/sales/summary?day=2026-12-05" -H "Authorizati
 }
 ```
 
-Without `day` it reports the current business day.
+Without `day` it reports the current business day. Voided orders are left out of `orders`, `unitsSold` and
+`revenue` and counted in `voidedOrders` / `voidedTotal` instead.
