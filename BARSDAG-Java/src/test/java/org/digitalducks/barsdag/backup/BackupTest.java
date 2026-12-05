@@ -35,6 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Runs on a real database file, since that is what gets backed up. */
 @SpringBootTest(properties = {
+        // Log files go here; the database and backups go to the fresh folder below
+        "barsdag.data-dir=target/test-data",
         "barsdag.admin.username=boss",
         "barsdag.admin.password=boss-password",
         "barsdag.backup.keep=2",
