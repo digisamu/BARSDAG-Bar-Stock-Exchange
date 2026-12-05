@@ -50,9 +50,14 @@ public record BarsdagProperties(
         }
     }
 
+    /**
+     * @param maxFailedLogins wrong passwords in a row (per username and device) before a {@code loginLockout} pause
+     */
     public record Security(
             @DefaultValue("") String jwtSecret,
-            @DefaultValue("12h") @NotNull Duration tokenTtl) {
+            @DefaultValue("12h") @NotNull Duration tokenTtl,
+            @DefaultValue("5") @Min(1) int maxFailedLogins,
+            @DefaultValue("1m") @NotNull Duration loginLockout) {
 
         public Security {
             jwtSecret = jwtSecret == null ? "" : jwtSecret;

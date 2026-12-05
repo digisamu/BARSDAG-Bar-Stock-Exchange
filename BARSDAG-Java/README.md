@@ -85,6 +85,9 @@ All settings with comments are in [`application.properties`](src/main/resources/
 `barsdag.business-day-start-hour` (default `6`) sets when a new business day begins, so a night that goes past
 midnight keeps one set of order numbers and one sales report.
 
+After **5 wrong passwords in a row** for one account from one device, that device has to wait a minute before
+trying that account again (`barsdag.security.max-failed-logins`, `login-lockout`). Other devices are not affected.
+
 ### Pricing rules
 
 All prices are kept between **70 % and 130 % of the base price** you set for the drink.
@@ -120,6 +123,9 @@ start with another folder you can write to:
 ```powershell
 java "-Djdk.net.unixdomain.tmpdir=$env:USERPROFILE" -jar target\barsdag.jar
 ```
+
+**"Too many wrong passwords. Try again in … seconds."** Wait until the time is up, then use the right
+password. Only that account on that device is paused.
 
 **Forgot the admin password.** Another admin can set a new one under **Staff → Set password**. If there is no
 other admin, stop the app and start it once with `--barsdag.admin.reset-password=true`: the `admin` account gets

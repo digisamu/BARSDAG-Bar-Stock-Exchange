@@ -1,15 +1,18 @@
 package org.digitalducks.barsdag.user;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.digitalducks.barsdag.security.JwtService;
+import org.digitalducks.barsdag.security.LoginThrottle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,19 +35,33 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final UserService userService;
+    private final LoginThrottle throttle;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtService jwtService, UserService userService) {
+    public AuthController(AuthenticationManager authenticationManager, JwtService jwtService, UserService userService,
+                          LoginThrottle throttle) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.userService = userService;
+        this.throttle = throttle;
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(request.username().strip(), request.password()));
+    public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        String username = request.username().strip();
+        String address = http.getRemoteAddr();
+        throttle.check(username, address);
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(username, request.password()));
+        } catch (AuthenticationException ex) {
+            throttle.failed(username, address);
+            log.info("Failed login for \"{}\" from {}", username, address);
+            throw ex;
+        }
+        throttle.succeeded(username, address);
         JwtService.IssuedToken token = jwtService.issue(authentication.getName());
-        log.info("{} logged in", authentication.getName());
+        log.info("{} logged in from {}", authentication.getName(), address);
         return new LoginResponse(token.value(), "Bearer", token.expiresAt(), userService.get(authentication.getName()));
     }
 

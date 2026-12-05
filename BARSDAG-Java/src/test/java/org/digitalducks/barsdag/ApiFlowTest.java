@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -130,6 +131,19 @@ class ApiFlowTest {
     }
 
     @Test
+    void passwordGuessingIsSlowedDown() throws Exception {
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            mvc.perform(loginFrom("10.0.0.66", "boss", "guess-" + attempt)).andExpect(status().isUnauthorized());
+        }
+        // Locked for this device, even with the right password...
+        mvc.perform(loginFrom("10.0.0.66", "boss", "boss-password"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER));
+        // ...while the bar's own devices can still log in.
+        mvc.perform(loginFrom("10.0.0.10", "boss", "boss-password")).andExpect(status().isOk());
+    }
+
+    @Test
     void invalidOrdersAreRejectedWithAReason() throws Exception {
         String admin = login("boss", "boss-password");
         mvc.perform(as(admin, post("/api/orders")).content("{\"items\":[{\"drinkId\":1,\"quantity\":0}]}"))
@@ -164,6 +178,15 @@ class ApiFlowTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.token");
+    }
+
+    private static MockHttpServletRequestBuilder loginFrom(String address, String username, String password) {
+        return post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"%s\",\"password\":\"%s\"}".formatted(username, password))
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                });
     }
 
     private static MockHttpServletRequestBuilder as(String token, MockHttpServletRequestBuilder request) {

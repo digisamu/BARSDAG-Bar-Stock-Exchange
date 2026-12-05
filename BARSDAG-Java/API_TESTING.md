@@ -15,7 +15,7 @@ Errors always look like this ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 ```
 
 `401` means not logged in (or the token expired / the account was disabled), `403` means the account's role is
-not allowed to do this.
+not allowed to do this, `429` means too many wrong passwords (see below).
 
 ## Who can call what
 
@@ -53,6 +53,10 @@ curl -s -X POST http://localhost:8080/api/auth/login \
 ```bash
 TOKEN=eyJhbGciOiJIUzI1NiJ9...
 ```
+
+A wrong username or password gives `401`. After 5 wrong passwords in a row for the same username from the same
+address, further attempts get `429 Too Many Requests` with a `Retry-After` header (seconds) until the lockout
+(1 minute by default) is over.
 
 ### Build the menu (admin)
 
