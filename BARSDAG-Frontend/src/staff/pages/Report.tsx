@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BarChart3, ChevronLeft, ChevronRight, Table2 } from 'lucide-react';
 import { api } from '../../shared/api';
 import { count, localTime, longDay, shiftDay, todayIso } from '../../shared/format';
 import type { SalesSummary } from '../../shared/types';
 import { ColumnChart } from '../../charts/ColumnChart';
 import { BarList } from '../../charts/BarList';
 import { useApp } from '../context';
-import { Button, Card, Empty, PageHeader } from '../components/ui';
+import { Button, Card, PageHeader } from '../components/ui';
 
 export function Report() {
   const { money, fail } = useApp();
@@ -27,59 +26,43 @@ export function Report() {
   }, [fail]);
   useEffect(() => load(null), [load]);
 
-  const hasSales = summary !== null && summary.orders > 0;
   const average = summary && summary.orders > 0 ? summary.revenue / summary.orders : 0;
 
   return (
     <>
       <PageHeader
         title="Report"
-        subtitle={summary ? `${longDay(summary.day)} · ${localTime(summary.from)} until ${localTime(summary.to)} the next morning` : 'Sales per business day'}
+        subtitle={summary && `${longDay(summary.day)}, ${localTime(summary.from)} until ${localTime(summary.to)} the next morning`}
         actions={
           <div className="day-picker">
-            <Button variant="ghost" icon={<ChevronLeft size={18} />} aria-label="Previous day" disabled={!day} onClick={() => day && load(shiftDay(day, -1))} />
+            <Button aria-label="Previous day" disabled={!day} onClick={() => day && load(shiftDay(day, -1))}>‹</Button>
             <input type="date" value={day ?? ''} max={todayIso()} aria-label="Business day" onChange={(e) => e.target.value && load(e.target.value)} />
-            <Button variant="ghost" icon={<ChevronRight size={18} />} aria-label="Next day" disabled={!day || day >= todayIso()} onClick={() => day && load(shiftDay(day, 1))} />
+            <Button aria-label="Next day" disabled={!day || day >= todayIso()} onClick={() => day && load(shiftDay(day, 1))}>›</Button>
             <Button onClick={() => load(null)}>Today</Button>
           </div>
         }
       />
       {summary === null ? (
-        <div className="loading">Loading the report…</div>
+        <p className="muted">Loading the report…</p>
       ) : (
-        <div className={loading ? 'report refreshing' : 'report'}>
-          <div className="stats">
-            <div className="stat hero">
-              <span className="stat-label">Revenue</span>
-              <span className="stat-value">{money(summary.revenue)}</span>
+        <div className={loading ? 'refreshing' : undefined}>
+          <dl className="stats">
+            <div><dt>Revenue</dt><dd>{money(summary.revenue)}</dd></div>
+            <div><dt>Orders</dt><dd>{count(summary.orders)}</dd></div>
+            <div><dt>Drinks sold</dt><dd>{count(summary.unitsSold)}</dd></div>
+            <div><dt>Average order</dt><dd>{money(average)}</dd></div>
+            <div>
+              <dt>Voided</dt>
+              <dd>{count(summary.voidedOrders)} <span className="muted small">({money(summary.voidedTotal)}, not counted)</span></dd>
             </div>
-            <div className="stat">
-              <span className="stat-label">Orders</span>
-              <span className="stat-value">{count(summary.orders)}</span>
-            </div>
-            <div className="stat">
-              <span className="stat-label">Drinks sold</span>
-              <span className="stat-value">{count(summary.unitsSold)}</span>
-            </div>
-            <div className="stat">
-              <span className="stat-label">Average order</span>
-              <span className="stat-value">{money(average)}</span>
-            </div>
-            <div className="stat">
-              <span className="stat-label">Voided</span>
-              <span className="stat-value">{count(summary.voidedOrders)}</span>
-              <span className="stat-note">{money(summary.voidedTotal)} not counted</span>
-            </div>
-          </div>
+          </dl>
 
-          {!hasSales ? (
-            <Card>
-              <Empty icon={<BarChart3 size={28} />} title="No sales on this day">Pick another day, or come back once orders are in.</Empty>
-            </Card>
+          {summary.orders === 0 ? (
+            <Card><p className="muted">No sales on this day.</p></Card>
           ) : (
-            <div className="report-grid">
+            <div className="report-charts">
               <ChartCard title="Revenue by hour" table={
-                <table className="table compact">
+                <table>
                   <thead><tr><th>Hour</th><th className="num">Orders</th><th className="num">Revenue</th></tr></thead>
                   <tbody>
                     {summary.hours.map((h) => (
@@ -102,7 +85,7 @@ export function Report() {
                 />
               </ChartCard>
               <ChartCard title="Revenue by drink" table={
-                <table className="table compact">
+                <table>
                   <thead><tr><th>Drink</th><th className="num">Sold</th><th className="num">Revenue</th></tr></thead>
                   <tbody>
                     {summary.drinks.map((d) => (
@@ -131,9 +114,9 @@ function ChartCard({ title, children, table }: { title: string; children: ReactN
     <Card
       title={title}
       actions={
-        <div className="segmented" role="group" aria-label={`${title} view`}>
-          <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}><BarChart3 size={16} /> Chart</button>
-          <button type="button" aria-pressed={asTable} onClick={() => setAsTable(true)}><Table2 size={16} /> Table</button>
+        <div className="view-switch" role="group" aria-label={`Show ${title.toLowerCase()} as`}>
+          <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>Chart</button>
+          <button type="button" aria-pressed={asTable} onClick={() => setAsTable(true)}>Table</button>
         </div>
       }
     >

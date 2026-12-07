@@ -19,7 +19,6 @@ export interface BoardDrink extends MarketDrink {
 export interface MarketState {
   barName: string;
   currency: string;
-  sessionStart: number;
   /** Where the charts begin: shortly before the first price change, not at the start of the business day. */
   chartStart: number;
   drinks: BoardDrink[];
@@ -100,7 +99,6 @@ export function useMarket(): MarketState {
   return {
     barName: market?.barName ?? 'BARSDAG',
     currency: market?.currency ?? '',
-    sessionStart,
     chartStart,
     drinks,
     online,

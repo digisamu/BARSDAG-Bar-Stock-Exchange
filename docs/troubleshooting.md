@@ -51,7 +51,7 @@ happens with a modified build: go back to the released `barsdag.jar`.
 **It says "Reconnecting" or "Waiting for the server".** The board cannot reach the app: the bar PC is off, the app
 stopped, or the network is down. The board carries on by itself as soon as the app is reachable again.
 
-**"The market opens as soon as drinks are on the menu."** There are no drinks yet. Add some under **Menu** in the
+**"Prices appear here as soon as drinks are on the menu."** There are no drinks yet. Add some under **Menu** in the
 staff app.
 
 **The board looks old or broken after an update of the app.** Reload it (`F5`, or restart the kiosk browser).
@@ -66,7 +66,7 @@ it) and that the browser is in full screen (`F11`).
 Only that account on that device is paused; other devices can still log in.
 
 **"Your session has ended. Please log in again."** A login lasts 12 hours (`barsdag.security.token-ttl`). Log in
-again. It also happens when an admin turned off **Can log in** for the account, or when `data/jwt.secret` was
+again. It also happens when an admin unticked **Can log in** for the account, or when `data/jwt.secret` was
 deleted.
 
 **"Your account is not allowed to do this."** The page or action is for admins only. Ask an admin, or ask them to
@@ -83,7 +83,7 @@ make your account an admin under **Staff**.
 
   The `admin` account (or the one in `barsdag.admin.username`) gets a new random password, printed in the console
   and the log, and can log in again. Stop the app and start it normally, without that option, then change the
-  password under **My account**.
+  password under **Account**.
 
 ## Prices, currency and times
 

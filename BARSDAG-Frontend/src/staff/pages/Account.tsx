@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { KeyRound, LogOut } from 'lucide-react';
-import { api } from '../../shared/api';
+import { api, ApiError } from '../../shared/api';
 import { localDateTime } from '../../shared/format';
 import { useApp } from '../context';
-import { Badge, Button, Card, Field, PageHeader } from '../components/ui';
+import { Button, Card, Field, PageHeader } from '../components/ui';
+
+const EMPTY = { current: '', next: '', repeat: '' };
 
 export function Account() {
   const { user, notify, fail, signOut } = useApp();
-  const [form, setForm] = useState({ current: '', next: '', repeat: '' });
+  const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -20,10 +21,11 @@ export function Account() {
     setBusy(true);
     try {
       await api.post('/api/auth/password', { currentPassword: form.current, newPassword: form.next });
-      setForm({ current: '', next: '', repeat: '' });
+      setForm(EMPTY);
       notify('Password changed');
     } catch (e) {
-      if (e instanceof Error && 'status' in e && (e as { status: number }).status === 400) setError(e.message);
+      // A wrong current password or a too-short new one: show it by the form, not as a passing message.
+      if (e instanceof ApiError && e.status === 400) setError(e.message);
       else fail(e);
     } finally {
       setBusy(false);
@@ -32,15 +34,15 @@ export function Account() {
 
   return (
     <>
-      <PageHeader title="My account" />
-      <div className="account-grid">
-        <Card title="Signed in">
+      <PageHeader title="Account" />
+      <div className="account">
+        <Card>
           <dl className="details">
-            <div><dt>Username</dt><dd>{user.username}</dd></div>
-            <div><dt>Role</dt><dd><Badge tone={user.role === 'ADMIN' ? 'blue' : 'neutral'}>{user.role === 'ADMIN' ? 'Admin' : 'Staff'}</Badge></dd></div>
-            <div><dt>Account since</dt><dd>{localDateTime(user.createdAt)}</dd></div>
+            <dt>Username</dt><dd>{user.username}</dd>
+            <dt>Role</dt><dd>{user.role === 'ADMIN' ? 'Admin' : 'Staff'}</dd>
+            <dt>Account since</dt><dd>{localDateTime(user.createdAt)}</dd>
           </dl>
-          <Button icon={<LogOut size={18} />} onClick={() => signOut()}>Log out</Button>
+          <Button onClick={() => signOut()}>Log out</Button>
         </Card>
         <Card title="Change password">
           <form
@@ -61,7 +63,7 @@ export function Account() {
             </Field>
             {error && <p className="form-error" role="alert">{error}</p>}
             <div>
-              <Button type="submit" variant="primary" icon={<KeyRound size={18} />} busy={busy}>Change password</Button>
+              <Button type="submit" variant="primary" busy={busy}>Change password</Button>
             </div>
           </form>
         </Card>

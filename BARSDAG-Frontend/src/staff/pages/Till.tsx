@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, Search, ShoppingCart, Trash2, CheckCircle2 } from 'lucide-react';
 import { api } from '../../shared/api';
-import { ARROWS, direction, percent } from '../../shared/format';
 import { useInterval } from '../../shared/hooks';
 import type { Drink, Order } from '../../shared/types';
 import { useApp } from '../context';
-import { Button, Empty, PageHeader } from '../components/ui';
+import { Button, PageHeader, Trend } from '../components/ui';
+
+const drinksLabel = (units: number) => `${units} ${units === 1 ? 'drink' : 'drinks'}`;
+const itemsText = (order: Order) => order.items.map((i) => `${i.quantity}× ${i.drinkName}`).join(', ');
 
 export function Till() {
   const { money, fail } = useApp();
@@ -57,52 +58,44 @@ export function Till() {
     }
   }
 
-  // On a narrow screen the order sits below the drinks: while its buttons are out of sight, a bar at the bottom of
+  // On a narrow screen the order sits below the drinks. While its buttons are out of sight, a bar at the bottom of
   // the screen shows the total and jumps to it.
   const cartRef = useRef<HTMLElement>(null);
-  const footRef = useRef<HTMLDivElement>(null);
-  const [footVisible, setFootVisible] = useState(true);
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const [buttonsVisible, setButtonsVisible] = useState(true);
   useEffect(() => {
-    const foot = footRef.current;
-    if (!foot) return;
-    const observer = new IntersectionObserver(([entry]) => setFootVisible(entry.isIntersecting));
-    observer.observe(foot);
+    const buttons = buttonsRef.current;
+    if (!buttons) return;
+    const observer = new IntersectionObserver(([entry]) => setButtonsVisible(entry.isIntersecting));
+    observer.observe(buttons);
     return () => observer.disconnect();
   }, []);
 
   return (
     <div className="till">
-      <div className="till-drinks">
+      <div>
         <PageHeader
           title="Till"
-          subtitle="Tap a drink to add it. Prices are live."
           actions={
-            <label className="search">
-              <Search size={18} aria-hidden="true" />
-              <input type="search" placeholder="Find a drink" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a drink" />
-            </label>
+            <input type="search" className="search" placeholder="Find a drink" aria-label="Find a drink"
+              value={query} onChange={(e) => setQuery(e.target.value)} />
           }
         />
         {drinks === null ? (
-          <div className="loading">Loading the menu…</div>
+          <p className="muted">Loading the menu…</p>
         ) : drinks.length === 0 ? (
-          <Empty title="No drinks on the menu yet">An admin can add drinks on the Menu page.</Empty>
+          <p className="muted">No drinks on the menu yet. An admin can add them under Menu.</p>
         ) : (
           <div className="drink-grid">
             {visible.map((drink) => {
-              const dir = direction(drink.changePercent);
               const inCart = cart.get(drink.id);
               return (
-                <button key={drink.id} type="button" className={`drink-btn${inCart ? ' selected' : ''}`} onClick={() => change(drink.id, 1)}>
-                  {inCart && <span className="qty-badge">{inCart}</span>}
+                <button key={drink.id} type="button" className={inCart ? 'drink selected' : 'drink'} onClick={() => change(drink.id, 1)}>
                   <span className="drink-name">{drink.name}</span>
+                  {inCart && <span className="drink-qty">×{inCart}</span>}
                   {drink.description && <span className="drink-desc">{drink.description}</span>}
-                  <span className="drink-foot">
-                    <span className="drink-price">{money(drink.currentPrice)}</span>
-                    <span className={`trend ${dir}`} title="Compared with the base price">
-                      <span aria-hidden="true">{ARROWS[dir]}</span> {percent(drink.changePercent)}
-                    </span>
-                  </span>
+                  <span className="drink-price">{money(drink.currentPrice)}</span>
+                  <Trend change={drink.changePercent} />
                 </button>
               );
             })}
@@ -113,67 +106,47 @@ export function Till() {
 
       <aside className="cart" aria-label="Current order" ref={cartRef}>
         {lastOrder && (
-          <div className="placed" role="status">
-            <CheckCircle2 size={22} />
-            <div>
-              <strong>Order {lastOrder.number} placed</strong>
-              <span>{lastOrder.items.map((i) => `${i.quantity}× ${i.drinkName}`).join(', ')}</span>
-            </div>
-            <span className="placed-total">{money(lastOrder.total)}</span>
-          </div>
+          <p className="placed" role="status">
+            Order {lastOrder.number} placed: {itemsText(lastOrder)}, {money(lastOrder.total)}
+          </p>
         )}
-        <div className="cart-head">
-          <h2>New order</h2>
-          {units > 0 && <span className="muted">{units} {units === 1 ? 'drink' : 'drinks'}</span>}
-        </div>
+        <h2>New order</h2>
         {lines.length === 0 ? (
-          <Empty icon={<ShoppingCart size={28} />} title="Nothing here yet">Tap a drink to start an order.</Empty>
+          <p className="muted">Tap a drink to add it.</p>
         ) : (
           <ul className="cart-lines">
             {lines.map(({ drink, quantity }) => (
               <li key={drink.id}>
-                <div className="line-info">
-                  <strong>{drink.name}</strong>
-                  <span>{money(drink.currentPrice)} each</span>
-                </div>
-                <div className="stepper">
-                  <button type="button" aria-label={`One less ${drink.name}`} onClick={() => change(drink.id, -1)}><Minus size={16} /></button>
+                <span className="line-name">
+                  {drink.name}
+                  <span className="muted">{money(drink.currentPrice)} each</span>
+                </span>
+                <span className="stepper">
+                  <button type="button" aria-label={`One less ${drink.name}`} onClick={() => change(drink.id, -1)}>−</button>
                   <span aria-live="polite">{quantity}</span>
-                  <button type="button" aria-label={`One more ${drink.name}`} onClick={() => change(drink.id, 1)}><Plus size={16} /></button>
-                </div>
-                <span className="line-total">{money(drink.currentPrice * quantity)}</span>
+                  <button type="button" aria-label={`One more ${drink.name}`} onClick={() => change(drink.id, 1)}>+</button>
+                </span>
+                <span className="num">{money(drink.currentPrice * quantity)}</span>
               </li>
             ))}
           </ul>
         )}
-        <div className="cart-foot" ref={footRef}>
-          <input
-            className="note"
-            placeholder="Note (table, name…)"
-            maxLength={200}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            aria-label="Note"
-          />
-          <div className="cart-total">
-            <span>Total</span>
-            <strong>≈ {money(estimate)}</strong>
-          </div>
-          <p className="cart-hint">Each drink in the order moves the market, so the final total can differ slightly.</p>
-          <div className="cart-buttons">
-            <Button variant="ghost" icon={<Trash2 size={18} />} disabled={lines.length === 0 || busy} onClick={() => setCart(new Map())}>Clear</Button>
-            <Button variant="primary" size="lg" className="place" disabled={lines.length === 0} busy={busy} onClick={place}>
-              Place order
-            </Button>
+        <div className="cart-foot">
+          <input placeholder="Note (table, name…)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
+          <p className="cart-total">
+            <span>Estimated total</span>
+            <strong>{money(estimate)}</strong>
+          </p>
+          <div className="cart-buttons" ref={buttonsRef}>
+            <Button disabled={lines.length === 0 || busy} onClick={() => setCart(new Map())}>Clear</Button>
+            <Button variant="primary" className="place" disabled={lines.length === 0} busy={busy} onClick={place}>Place order</Button>
           </div>
         </div>
       </aside>
 
-      {units > 0 && !footVisible && (
+      {units > 0 && !buttonsVisible && (
         <div className="order-bar">
-          <span>
-            <strong>{units} {units === 1 ? 'drink' : 'drinks'}</strong> · ≈ {money(estimate)}
-          </span>
+          <span>{drinksLabel(units)}, about {money(estimate)}</span>
           <Button variant="primary" onClick={() => cartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
             Review order
           </Button>

@@ -41,7 +41,7 @@ flowchart LR
 | Backend | Java 21, Spring Boot 4 (Web MVC, Data JPA, Security, Validation, Actuator), Flyway |
 | Logins | Local accounts, BCrypt passwords, JWTs signed with a key kept in the data folder (jjwt) |
 | Database | Embedded H2 in a file by default, PostgreSQL optional |
-| Frontend | React 19, TypeScript, Vite; charts are hand-written SVG; Inter font and lucide icons bundled |
+| Frontend | React 19, TypeScript, Vite; charts are hand-written SVG; no other dependencies |
 | Build | Maven (wrapper included), which also builds the frontend with its own Node.js |
 
 ## Repository layout
@@ -168,8 +168,8 @@ Two small apps share one code base and one build (`vite.config.ts` has two entry
 
 | Folder | What it is |
 |--------|------------|
-| `src/board/` | `Board.tsx` lays out the tiles, the featured chart, the movers and the ticker. `useMarket.ts` polls `/api/market`, keeps each drink's price history and decides where the charts start. Dark theme in `board.css`. |
-| `src/staff/` | `App.tsx` is the shell: login gate, side menu and hash routes (`#/till`, `#/orders` ...; admin pages are marked `adminOnly`). `context.tsx` holds the user, settings and notifications. `pages/` has one file per page, `components/ui.tsx` the buttons, dialogs and form fields. Light theme in `staff.css`. |
+| `src/board/` | `Board.tsx` lays out the tiles, the featured chart and the ticker. `useMarket.ts` polls `/api/market`, keeps each drink's price history and decides where the charts start. Dark theme in `board.css`. |
+| `src/staff/` | `App.tsx` is the shell: login gate, side menu and hash routes (`#/till`, `#/orders` ...; admin pages are marked `adminOnly`). `context.tsx` holds the user, settings and notifications, and `useAction` for a change that reports back and reloads the page's data. `pages/` has one file per page, `components/ui.tsx` the buttons, dialogs and form fields. Light theme in `staff.css`. |
 | `src/charts/` | `PriceChart` (step line with crosshair), `Sparkline`, `ColumnChart`, `BarList`, plus scales and ticks in `scale.ts`. Plain SVG, no chart library. |
 | `src/shared/` | `api.ts` (fetch wrapper, login token in `localStorage`), `types.ts` (mirrors the API records), `format.ts` (money, percentages, dates), `hooks.ts` (`useInterval` pauses in hidden tabs, `useSize`). |
 
@@ -220,8 +220,8 @@ that is not listed requires a login. Add a case to `ApiFlowTest` and document it
 **A new setting.** Add it to the matching record in `BarsdagProperties` with a `@DefaultValue` and validation, add
 the line with a comment to `application.properties`, and list it in [configuration.md](configuration.md).
 
-**A new staff page.** Create `src/staff/pages/MyPage.tsx`, add it to `ROUTES` in `src/staff/App.tsx` (with an icon
-from lucide-react and `adminOnly` if needed), and add its types to `src/shared/types.ts`.
+**A new staff page.** Create `src/staff/pages/MyPage.tsx`, add it to `ROUTES` in `src/staff/App.tsx` (with
+`adminOnly` if needed), and add its types to `src/shared/types.ts`.
 
 **A release.** Run `.\mvnw.cmd clean package`, test the jar on a copy of a venue's data folder, and hand out
 `target/barsdag.jar`. Raise `<version>` in `pom.xml` and `package.json` together.

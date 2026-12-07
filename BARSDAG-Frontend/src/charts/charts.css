@@ -74,10 +74,10 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--chart-tooltip-bg);
   color: var(--chart-ink);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18), 0 0 0 1px var(--chart-border);
+  border: 1px solid var(--chart-border);
   font-size: 12px;
   line-height: 1.3;
   pointer-events: none;
@@ -96,7 +96,6 @@
 
 .column-chart .column path {
   fill: var(--series-1);
-  transition: opacity 120ms;
 }
 
 .column-chart:has(.column.active) .column:not(.active) path {

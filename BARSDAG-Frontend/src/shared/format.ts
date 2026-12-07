@@ -32,7 +32,7 @@ export function direction(change: number): Direction {
   return 'flat';
 }
 
-export const ARROWS: Record<Direction, string> = { up: '▲', down: '▼', flat: '◆' };
+export const ARROWS = { up: '▲', down: '▼' } as const;
 
 export function clock(time: number | Date, withSeconds = false): string {
   return new Date(time).toLocaleTimeString(undefined, {

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ComponentType } from 'react';
-import {
-  Archive, BarChart3, ClipboardList, DatabaseBackup, ExternalLink, LogOut, MonitorPlay, ShoppingCart, UserRound, Users,
-} from 'lucide-react';
 import { api, currentSession, logout, rememberUser } from '../shared/api';
 import type { Settings, User } from '../shared/types';
 import { AppProvider, useApp } from './context';
+import { Button } from './components/ui';
 import { Login } from './pages/Login';
 import { Till } from './pages/Till';
 import { Orders } from './pages/Orders';
@@ -18,19 +16,18 @@ import { Account } from './pages/Account';
 interface Route {
   path: string;
   label: string;
-  icon: ComponentType<{ size?: number }>;
   page: ComponentType;
   adminOnly?: boolean;
 }
 
 const ROUTES: Route[] = [
-  { path: 'till', label: 'Till', icon: ShoppingCart, page: Till },
-  { path: 'orders', label: 'Orders', icon: ClipboardList, page: Orders },
-  { path: 'menu', label: 'Menu', icon: Archive, page: MenuPage, adminOnly: true },
-  { path: 'report', label: 'Report', icon: BarChart3, page: Report, adminOnly: true },
-  { path: 'team', label: 'Staff', icon: Users, page: Team, adminOnly: true },
-  { path: 'backups', label: 'Backups', icon: DatabaseBackup, page: Backups, adminOnly: true },
-  { path: 'account', label: 'My account', icon: UserRound, page: Account },
+  { path: 'till', label: 'Till', page: Till },
+  { path: 'orders', label: 'Orders', page: Orders },
+  { path: 'menu', label: 'Menu', page: MenuPage, adminOnly: true },
+  { path: 'report', label: 'Report', page: Report, adminOnly: true },
+  { path: 'team', label: 'Staff', page: Team, adminOnly: true },
+  { path: 'backups', label: 'Backups', page: Backups, adminOnly: true },
+  { path: 'account', label: 'Account', page: Account },
 ];
 
 function useHashRoute(): string {
@@ -105,39 +102,18 @@ function Shell() {
   return (
     <div className="shell">
       <nav className="sidebar" aria-label="Main">
-        <div className="sidebar-brand">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" /><path d="M6 22l6-7 5 4 9-10" /></svg>
-          <div>
-            <strong>{settings.barName}</strong>
-            <span>Staff</span>
-          </div>
-        </div>
+        <strong className="venue">{settings.barName}</strong>
         <ul className="nav">
-          {routes.map(({ path: p, label, icon: Icon }) => (
+          {routes.map(({ path: p, label }) => (
             <li key={p}>
-              <a href={`#/${p}`} className={p === route.path ? 'active' : ''} aria-current={p === route.path ? 'page' : undefined}>
-                <Icon size={20} />
-                <span>{label}</span>
-              </a>
+              <a href={`#/${p}`} aria-current={p === route.path ? 'page' : undefined}>{label}</a>
             </li>
           ))}
         </ul>
         <div className="sidebar-foot">
-          <a className="board-link" href="/" target="_blank" rel="noreferrer">
-            <MonitorPlay size={18} />
-            <span>Price board</span>
-            <ExternalLink size={14} />
-          </a>
-          <div className="who">
-            <div className="avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</div>
-            <div className="who-text">
-              <strong>{user.username}</strong>
-              <span>{user.role === 'ADMIN' ? 'Admin' : 'Staff'}</span>
-            </div>
-            <button type="button" className="icon-btn" aria-label="Log out" title="Log out" onClick={() => signOut()}>
-              <LogOut size={18} />
-            </button>
-          </div>
+          <a href="/" target="_blank" rel="noreferrer">Price board ↗</a>
+          <span className="muted">Logged in as {user.username}</span>
+          <Button variant="link" onClick={() => signOut()}>Log out</Button>
         </div>
       </nav>
       <main className="content">

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { Direction } from '../shared/format';
 import { clock } from '../shared/format';
@@ -25,13 +25,12 @@ const X_AXIS_HEIGHT = 28;
 const TOP = 12;
 
 /**
- * One drink's price over the session: a step line (prices jump when something sells) over a soft wash, the opening
- * price as a reference line, today's price as a tag on the axis, and a crosshair that reads any moment.
+ * One drink's price over the session: a step line (prices jump when something sells), the opening price as a
+ * reference line, today's price as a tag on the axis, and a crosshair that reads any moment.
  */
 export function PriceChart({ points, from, to, until = to, open, direction, height, format, label }: PriceChartProps) {
   const [ref, { width }] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<Point | null>(null);
-  const gradientId = useId();
 
   const plot = { left: 4, right: Math.max(width - AXIS_WIDTH, 40), top: TOP, bottom: height - X_AXIS_HEIGHT };
   const series = useMemo(() => {
@@ -53,7 +52,6 @@ export function PriceChart({ points, from, to, until = to, open, direction, heig
   const xTicks = timeTicks(from, to, Math.max(2, Math.floor((plot.right - plot.left) / 110)));
 
   const line = stepPath(series, x, y);
-  const area = series.length ? `${line}V${plot.bottom}H${x(series[0].t).toFixed(1)}Z` : '';
   const current = series[series.length - 1];
   const color = `var(--${direction})`;
 
@@ -67,13 +65,6 @@ export function PriceChart({ points, from, to, until = to, open, direction, heig
     <div className="price-chart" ref={ref} style={{ height }}>
       {width > 0 && current && (
         <svg width={width} height={height} role="img" aria-label={label}>
-          <defs>
-            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity="0.24" />
-              <stop offset="100%" stopColor={color} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
           {yTicks.map((value) => (
             <g key={value}>
               <line className="grid" x1={plot.left} x2={plot.right} y1={y(value)} y2={y(value)} />
@@ -87,7 +78,6 @@ export function PriceChart({ points, from, to, until = to, open, direction, heig
           <line className="reference" x1={plot.left} x2={plot.right} y1={y(open)} y2={y(open)} />
           <text className="reference-label" x={plot.left + 6} y={y(open) - 6}>Open {format(open)}</text>
 
-          <path d={area} fill={`url(#${gradientId})`} />
           <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           <circle className="end-dot" cx={x(current.t)} cy={y(current.v)} r={4.5} fill={color} />
 

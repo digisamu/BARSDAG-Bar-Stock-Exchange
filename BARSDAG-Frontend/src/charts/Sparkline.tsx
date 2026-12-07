@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import type { Direction } from '../shared/format';
 import { useSize } from '../shared/hooks';
 import { linear, stepPath } from './scale';
@@ -19,7 +18,6 @@ export function Sparkline({ points, from, to, open, direction, height: fixedHeig
   const [ref, size] = useSize<HTMLDivElement>();
   const { width } = size;
   const height = fixedHeight ?? size.height;
-  const gradientId = useId();
   const last = points[points.length - 1];
   const series = last && last.t < to ? [...points, { t: to, v: last.v }] : points;
 
@@ -38,14 +36,7 @@ export function Sparkline({ points, from, to, open, direction, height: fixedHeig
     <div className="sparkline" ref={ref} style={fixedHeight ? { height: fixedHeight } : undefined} aria-hidden="true">
       {width > 0 && height > 0 && end && (
         <svg width={width} height={height}>
-          <defs>
-            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-              <stop offset="100%" stopColor={color} stopOpacity="0" />
-            </linearGradient>
-          </defs>
           <line className="reference" x1={2} x2={width - 7} y1={y(open)} y2={y(open)} />
-          <path d={`${line}V${height}H${x(series[0].t).toFixed(1)}Z`} fill={`url(#${gradientId})`} />
           <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           <circle className="end-dot" cx={x(end.t)} cy={y(end.v)} r={4} fill={color} />
         </svg>

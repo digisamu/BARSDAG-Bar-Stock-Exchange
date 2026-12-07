@@ -33,7 +33,7 @@ market opens again at the normal prices.
 
 **The price board, for your guests**
 - A live tile per drink: price, change since opening (▲ ▼), a chart of today, low, high and how many were sold
-- One drink at a time large, with its full price chart; the biggest risers and the best bargains; a ticker tape
+- One drink at a time large, with its full price chart, and a ticker tape along the bottom
 - Fills any screen from a phone to a 4K TV, updates every 3 seconds, reconnects by itself
 
 **The staff app, for bartenders**

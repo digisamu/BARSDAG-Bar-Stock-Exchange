@@ -4,7 +4,7 @@ How to use the staff app day to day. Open it at `http://<bar-pc-address>:8080/st
 computer.
 
 **For everyone:** [Logging in](#logging-in) · [Taking an order](#taking-an-order) ·
-[Why prices change](#why-prices-change) · [Orders](#orders) · [My account](#my-account)
+[Why prices change](#why-prices-change) · [Orders](#orders) · [Account](#account)
 
 **For managers (admins):** [Menu](#menu) · [Closing the day](#closing-the-day) · [Voiding an order](#voiding-an-order) ·
 [Staff accounts](#staff-accounts) · [Report](#report) · [Backups](#backups)
@@ -17,7 +17,7 @@ computer.
 |-|:-----:|:-----:|
 | Take orders on the **Till** | ✓ | ✓ |
 | See **Orders** | ✓ | ✓ |
-| Change their own password (**My account**) | ✓ | ✓ |
+| Change their own password (**Account**) | ✓ | ✓ |
 | Void an order | | ✓ |
 | Change the **Menu**, close the day | | ✓ |
 | Manage **Staff** accounts | | ✓ |
@@ -32,18 +32,18 @@ devices are not affected.
 
 ## Taking an order
 
-1. **Tap a drink** to add it to the order. A blue number on the drink shows how many are in the order; tap again
-   for one more. Use the **Find a drink** box when the menu is long.
+1. **Tap a drink** to add it to the order. A blue **×2** on the drink shows how many are in the order; tap again for
+   one more. Use the **Find a drink** box when the menu is long.
 2. **Check the order** on the right. On a tablet or phone it is below the drinks: tap **Review order** in the bar
    at the bottom of the screen to jump there. Change amounts with **−** and **+**.
 3. Optionally type a **note**: a table number or a name.
-4. Press **Place order**. A green box shows the **order number** and the **final total**. Tell the guest the
+4. Press **Place order**. A green line shows the **order number** and the **final total**. Tell the guest the
    number and take the payment.
 
 **Clear** empties the order without placing it.
 
-The total before you place the order has a **≈** sign: prices can move while you build the order (another till
-may sell something). The order is charged at the prices of the moment you press **Place order**.
+The total before you place the order is an **estimated total**: prices can move while you build the order
+(another till may sell something). The order is charged at the prices of the moment you press **Place order**.
 
 The small arrow next to each price compares it with the drink's normal (base) price: **▲** more expensive than
 usual, **▼** cheaper than usual.
@@ -65,7 +65,7 @@ past midnight keeps counting from the evening's numbers.
 
 Made a mistake? Ask a manager to void the order (see [Voiding an order](#voiding-an-order)), then place it again.
 
-## My account
+## Account
 
 Change your password here (at least 6 characters) and log out. On a shared tablet, log out at the end of your
 shift.
@@ -109,9 +109,9 @@ Prices are not rolled back.
 **Staff** lists all accounts.
 
 - **Add account**: a username, a first password and a role (**Staff** or **Admin**). Tell the person their password
-  and ask them to change it under **My account**.
+  and ask them to change it under **Account**.
 - **Role**: switch between Staff and Admin.
-- **Can log in**: turn it off when someone leaves. Their orders stay in the history, and they are logged out
+- **Can log in**: untick it when someone leaves. Their orders stay in the history, and they are logged out
   everywhere at once.
 - **Set password**: for someone who forgot theirs.
 - **Delete**: removes the account. Their past orders stay.

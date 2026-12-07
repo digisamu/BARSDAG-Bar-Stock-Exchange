@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PriceChart } from '../charts/PriceChart';
 import { Sparkline } from '../charts/Sparkline';
 import { ARROWS, clock, count, direction, money, percent, price } from '../shared/format';
@@ -43,26 +43,27 @@ export function Board() {
   const now = useNow(1000);
 
   useEffect(() => {
-    document.title = `${market.barName} · Drinks exchange`;
+    document.title = `${market.barName} · Prices`;
   }, [market.barName]);
 
   if (!market.loaded) {
-    return <div className="board-message">{market.online ? 'Opening the market…' : 'Waiting for the server…'}</div>;
+    return <p className="board-message">{market.online ? 'Loading prices…' : 'Waiting for the server…'}</p>;
   }
 
   return (
     <div className="board">
-      <Header barName={market.barName} sessionStart={market.sessionStart} now={now} online={market.online} />
+      <header className="board-header">
+        <h1>{market.barName}</h1>
+        {!market.online && <span className="offline">Reconnecting…</span>}
+        <time dateTime={new Date(now).toISOString()}>{clock(now)}</time>
+      </header>
       {market.drinks.length === 0 ? (
-        <div className="board-message">The market opens as soon as drinks are on the menu.</div>
+        <p className="board-message">Prices appear here as soon as drinks are on the menu.</p>
       ) : (
         <>
           <main className="board-main">
             <Tiles drinks={market.drinks} currency={market.currency} chartStart={market.chartStart} now={now} />
-            <aside className="board-side">
-              <Featured drinks={market.drinks} currency={market.currency} chartStart={market.chartStart} now={now} />
-              <Movers drinks={market.drinks} currency={market.currency} />
-            </aside>
+            <Featured drinks={market.drinks} currency={market.currency} chartStart={market.chartStart} now={now} />
           </main>
           <Ticker drinks={market.drinks} currency={market.currency} />
         </>
@@ -71,36 +72,12 @@ export function Board() {
   );
 }
 
-function Header({ barName, sessionStart, now, online }: { barName: string; sessionStart: number; now: number; online: boolean }) {
+function Change({ value }: { value: number }) {
+  const dir = direction(value);
   return (
-    <header className="board-header">
-      <div className="brand">
-        <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="8" />
-          <path d="M6 22l6-7 5 4 9-10" />
-        </svg>
-        <div>
-          <h1>{barName}</h1>
-          <p>Drinks exchange · prices move with every order</p>
-        </div>
-      </div>
-      <div className="session">
-        <span className={online ? 'status live' : 'status offline'}>
-          <span className="status-dot" aria-hidden="true" />
-          {online ? 'Live' : 'Reconnecting'}
-        </span>
-        <span className="session-open">Market open since {clock(sessionStart)}</span>
-      </div>
-      <time className="board-clock" dateTime={new Date(now).toISOString()}>{clock(now, true)}</time>
-    </header>
-  );
-}
-
-function Delta({ change, large = false }: { change: number; large?: boolean }) {
-  const dir = direction(change);
-  return (
-    <span className={`delta ${dir}${large ? ' large' : ''}`}>
-      <span aria-hidden="true">{ARROWS[dir]}</span> {percent(change)}
+    <span className={`change ${dir}`}>
+      {dir !== 'flat' && <span aria-hidden="true">{ARROWS[dir]} </span>}
+      {percent(value)}
     </span>
   );
 }
@@ -141,28 +118,21 @@ function Tiles({ drinks, currency, chartStart, now }: { drinks: BoardDrink[]; cu
           <Tile key={drink.id} drink={drink} currency={currency} chartStart={chartStart} now={now} />
         ))}
       </div>
-      {pages > 1 && (
-        <div className="pager" aria-label={`Page ${current + 1} of ${pages}`}>
-          {Array.from({ length: pages }, (_, i) => <span key={i} className={i === current ? 'on' : ''} />)}
-        </div>
-      )}
+      {pages > 1 && <p className="pager">Page {current + 1} of {pages}</p>}
     </section>
   );
 }
 
 function Tile({ drink, currency, chartStart, now }: { drink: BoardDrink; currency: string; chartStart: number; now: number }) {
-  const dir = direction(drink.changePercent);
   return (
-    <article className={`tile${drink.flash ? ` flash-${drink.flash}` : ''}`}>
+    <article className={drink.flash ? `tile flash-${drink.flash}` : 'tile'}>
       <div className="tile-head">
-        <div className="tile-name">
-          <h2>{drink.name}</h2>
-          {drink.description && <p>{drink.description}</p>}
-        </div>
-        <Delta change={drink.changePercent} />
+        <h2>{drink.name}</h2>
+        <Change value={drink.changePercent} />
       </div>
-      <div className="tile-price">{money(drink.currentPrice, currency)}</div>
-      <Sparkline points={drink.points} from={chartStart} to={now} open={drink.openPrice} direction={dir} />
+      {drink.description && <p className="tile-desc">{drink.description}</p>}
+      <p className="tile-price">{money(drink.currentPrice, currency)}</p>
+      <Sparkline points={drink.points} from={chartStart} to={now} open={drink.openPrice} direction={direction(drink.changePercent)} />
       <dl className="tile-stats">
         <div><dt>Low</dt><dd>{price(drink.dayLow)}</dd></div>
         <div><dt>High</dt><dd>{price(drink.dayHigh)}</dd></div>
@@ -172,25 +142,21 @@ function Tile({ drink, currency, chartStart, now }: { drink: BoardDrink; currenc
   );
 }
 
+/** One drink at a time with today's full chart, taking turns every few seconds. */
 function Featured({ drinks, currency, chartStart, now }: { drinks: BoardDrink[]; currency: string; chartStart: number; now: number }) {
   const [index, setIndex] = useState(0);
   const [ref, { height }] = useSize<HTMLDivElement>();
   useInterval(() => setIndex((i) => i + 1), FEATURE_MS);
 
   const drink = drinks[index % drinks.length];
+  // The time axis covers at least half an hour, so a market that just opened doesn't stretch a few minutes wide.
   const to = Math.max(now, chartStart + 30 * 60_000);
-  const dir = direction(drink.changePercent);
   return (
-    <section className="card featured" aria-live="polite">
+    <section className="featured" aria-live="polite">
       <div className="featured-head">
-        <div>
-          <span className="eyebrow">In focus</span>
-          <h2>{drink.name}</h2>
-        </div>
-        <div className="featured-price">
-          <span>{money(drink.currentPrice, currency)}</span>
-          <Delta change={drink.changePercent} large />
-        </div>
+        <h2>{drink.name}</h2>
+        <p className="featured-price">{money(drink.currentPrice, currency)}</p>
+        <Change value={drink.changePercent} />
       </div>
       <div className="featured-chart" ref={ref}>
         {height > 0 && (
@@ -200,7 +166,7 @@ function Featured({ drinks, currency, chartStart, now }: { drinks: BoardDrink[];
             to={to}
             until={now}
             open={drink.openPrice}
-            direction={dir}
+            direction={direction(drink.changePercent)}
             height={height}
             format={price}
             label={`${drink.name} today: opened at ${price(drink.openPrice)}, now ${price(drink.currentPrice)}`}
@@ -209,69 +175,26 @@ function Featured({ drinks, currency, chartStart, now }: { drinks: BoardDrink[];
       </div>
       <dl className="featured-stats">
         <div><dt>Open</dt><dd>{price(drink.openPrice)}</dd></div>
-        <div><dt>Day low</dt><dd>{price(drink.dayLow)}</dd></div>
-        <div><dt>Day high</dt><dd>{price(drink.dayHigh)}</dd></div>
+        <div><dt>Low</dt><dd>{price(drink.dayLow)}</dd></div>
+        <div><dt>High</dt><dd>{price(drink.dayHigh)}</dd></div>
         <div><dt>Sold today</dt><dd>{count(drink.unitsToday)}</dd></div>
       </dl>
-      <div className="featured-progress" aria-hidden="true">
-        {drinks.length <= 24 && drinks.map((d, i) => <span key={d.id} className={i === index % drinks.length ? 'on' : ''} />)}
-      </div>
     </section>
-  );
-}
-
-function Movers({ drinks, currency }: { drinks: BoardDrink[]; currency: string }) {
-  const { rising, falling } = useMemo(() => ({
-    rising: drinks.filter((d) => d.changePercent > 0).sort((a, b) => b.changePercent - a.changePercent).slice(0, 3),
-    falling: drinks.filter((d) => d.changePercent < 0).sort((a, b) => a.changePercent - b.changePercent).slice(0, 3),
-  }), [drinks]);
-
-  return (
-    <section className="card movers">
-      <MoverList title="Rising" drinks={rising} currency={currency} empty="Nothing above its opening price yet" />
-      <MoverList title="Bargains" drinks={falling} currency={currency} empty="Nothing below its opening price yet" />
-    </section>
-  );
-}
-
-function MoverList({ title, drinks, currency, empty }: { title: string; drinks: BoardDrink[]; currency: string; empty: string }) {
-  return (
-    <div className="mover-list">
-      <h3>{title}</h3>
-      {drinks.length === 0 ? (
-        <p className="muted">{empty}</p>
-      ) : (
-        <ol>
-          {drinks.map((drink) => (
-            <li key={drink.id}>
-              <span className="mover-name">{drink.name}</span>
-              <span className="mover-price">{money(drink.currentPrice, currency)}</span>
-              <Delta change={drink.changePercent} />
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
   );
 }
 
 function Ticker({ drinks, currency }: { drinks: BoardDrink[]; currency: string }) {
-  const items = drinks.map((drink) => {
-    const dir = direction(drink.changePercent);
-    return (
-      <span className="ticker-item" key={drink.id}>
-        <span className="ticker-name">{drink.name}</span>
-        <span className="ticker-price">{money(drink.currentPrice, currency)}</span>
-        <span className={`delta ${dir}`}>{ARROWS[dir]} {percent(drink.changePercent)}</span>
-      </span>
-    );
-  });
+  const items = drinks.map((drink) => (
+    <span className="ticker-item" key={drink.id}>
+      <strong>{drink.name}</strong> {money(drink.currentPrice, currency)} <Change value={drink.changePercent} />
+    </span>
+  ));
   const duration = Math.max(30, drinks.length * 5);
   return (
     <footer className="ticker" aria-hidden="true">
       <div className="ticker-track" style={{ animationDuration: `${duration}s` }}>
-        <div className="ticker-group">{items}</div>
-        <div className="ticker-group">{items}</div>
+        <div>{items}</div>
+        <div>{items}</div>
       </div>
     </footer>
   );

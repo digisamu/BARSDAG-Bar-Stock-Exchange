@@ -74,7 +74,7 @@ After a few seconds the console shows the first admin account:
 ```
 
 1. Open <http://localhost:8080/staff> on the bar PC and log in with that password.
-2. Go to **My account** and change the password right away.
+2. Go to **Account** and change the password right away.
 3. Open <http://localhost:8080/> in another tab: that is the price board.
 
 To try it out with sample drinks, start it once with `java -jar barsdag.jar --barsdag.seed-demo-drinks=true`
@@ -160,7 +160,7 @@ On the device that shows the board, turn off the screen saver and sleep. If the 
    it opens with one tap.
 
 People stay logged in for 12 hours, also when the bar PC restarts. On a shared device, log out at the end of a
-shift (**My account → Log out**). How to use the till is in the [Staff guide](staff-guide.md).
+shift (**Account → Log out**). How to use the till is in the [Staff guide](staff-guide.md).
 
 ## 8. Start it automatically
 
@@ -217,7 +217,7 @@ login.
 
 ## Checklist before the first night
 
-- [ ] The admin password is changed (**My account**).
+- [ ] The admin password is changed (**Account**).
 - [ ] Name and currency are set and show on the board.
 - [ ] The menu is complete, with the base prices you normally charge (**Menu**).
 - [ ] Every bartender has their own account (**Staff**) and has placed a test order.

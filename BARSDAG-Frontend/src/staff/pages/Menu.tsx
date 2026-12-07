@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, ArchiveRestore, Moon, Pencil, Plus, Wine } from 'lucide-react';
 import { api } from '../../shared/api';
-import { ARROWS, direction, percent, price } from '../../shared/format';
+import { price } from '../../shared/format';
 import type { Drink } from '../../shared/types';
-import { useApp } from '../context';
-import { Badge, Button, Card, Confirm, Dialog, Empty, Field, PageHeader } from '../components/ui';
+import { useAction, useApp } from '../context';
+import { Button, Card, Confirm, Dialog, Field, PageHeader, Trend } from '../components/ui';
 
 interface Draft {
   id: number | null;
@@ -16,13 +15,12 @@ interface Draft {
 const EMPTY: Draft = { id: null, name: '', description: '', basePrice: '' };
 
 export function MenuPage() {
-  const { money, notify, fail } = useApp();
+  const { money, fail } = useApp();
   const [menu, setMenu] = useState<Drink[] | null>(null);
   const [archived, setArchived] = useState<Drink[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [toArchive, setToArchive] = useState<Drink | null>(null);
   const [closing, setClosing] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     Promise.all([api.get<Drink[]>('/api/drinks'), api.get<Drink[]>('/api/drinks/archived')])
@@ -33,21 +31,7 @@ export function MenuPage() {
       .catch(fail);
   }, [fail]);
   useEffect(load, [load]);
-
-  async function run(action: () => Promise<unknown>, message: string) {
-    setBusy(true);
-    try {
-      await action();
-      notify(message);
-      load();
-      return true;
-    } catch (error) {
-      fail(error);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { busy, run } = useAction(load);
 
   async function save() {
     if (!draft) return;
@@ -62,56 +46,50 @@ export function MenuPage() {
     <>
       <PageHeader
         title="Menu"
-        subtitle="Base prices are what you charge normally; the market keeps prices between the low and high shown."
         actions={
           <>
-            <Button icon={<Moon size={18} />} onClick={() => setClosing(true)}>Close the day</Button>
-            <Button variant="primary" icon={<Plus size={18} />} onClick={() => setDraft(EMPTY)}>Add drink</Button>
+            <Button onClick={() => setClosing(true)}>Close the day</Button>
+            <Button variant="primary" onClick={() => setDraft(EMPTY)}>Add drink</Button>
           </>
         }
       />
       <Card>
         {menu === null ? (
-          <div className="loading">Loading the menu…</div>
+          <p className="muted">Loading the menu…</p>
         ) : menu.length === 0 ? (
-          <Empty icon={<Wine size={28} />} title="The menu is empty">
-            Add your first drink. It shows up on the price board and the till straight away.
-          </Empty>
+          <p className="muted">The menu is empty. Drinks you add show up on the till and the price board straight away.</p>
         ) : (
           <div className="table-wrap">
-            <table className="table">
+            <table>
               <thead>
                 <tr>
                   <th>Drink</th>
                   <th className="num">Base</th>
                   <th className="num">Now</th>
-                  <th className="num">vs base</th>
-                  <th className="num">Allowed range</th>
-                  <th aria-label="Actions" />
+                  <th className="num">Change</th>
+                  <th className="num">Lowest – highest</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
-                {menu.map((drink) => {
-                  const dir = direction(drink.changePercent);
-                  return (
-                    <tr key={drink.id}>
-                      <td>
-                        <div className="strong">{drink.name}</div>
-                        {drink.description && <div className="muted small">{drink.description}</div>}
-                      </td>
-                      <td className="num">{money(drink.basePrice)}</td>
-                      <td className="num strong">{money(drink.currentPrice)}</td>
-                      <td className="num"><span className={`trend ${dir}`}><span aria-hidden="true">{ARROWS[dir]}</span> {percent(drink.changePercent)}</span></td>
-                      <td className="num muted">{price(drink.minPrice)} – {price(drink.maxPrice)}</td>
-                      <td className="actions">
-                        <Button variant="ghost" size="sm" icon={<Pencil size={16} />} onClick={() => setDraft({
-                          id: drink.id, name: drink.name, description: drink.description ?? '', basePrice: drink.basePrice.toFixed(2),
-                        })}>Edit</Button>
-                        <Button variant="ghost" size="sm" icon={<Archive size={16} />} onClick={() => setToArchive(drink)}>Archive</Button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {menu.map((drink) => (
+                  <tr key={drink.id}>
+                    <td>
+                      {drink.name}
+                      {drink.description && <div className="muted small">{drink.description}</div>}
+                    </td>
+                    <td className="num">{money(drink.basePrice)}</td>
+                    <td className="num">{money(drink.currentPrice)}</td>
+                    <td className="num"><Trend change={drink.changePercent} /></td>
+                    <td className="num muted">{price(drink.minPrice)} – {price(drink.maxPrice)}</td>
+                    <td className="actions">
+                      <Button variant="link" onClick={() => setDraft({
+                        id: drink.id, name: drink.name, description: drink.description ?? '', basePrice: drink.basePrice.toFixed(2),
+                      })}>Edit</Button>
+                      <Button variant="link" onClick={() => setToArchive(drink)}>Archive</Button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -119,12 +97,12 @@ export function MenuPage() {
       </Card>
 
       {archived.length > 0 && (
-        <Card title="Archived" className="archived">
-          <ul className="archived-list">
+        <Card title="Archived">
+          <ul className="archived">
             {archived.map((drink) => (
               <li key={drink.id}>
-                <span><strong>{drink.name}</strong> <span className="muted">· base {money(drink.basePrice)}</span></span>
-                <Button variant="ghost" size="sm" icon={<ArchiveRestore size={16} />} disabled={busy} onClick={() =>
+                <span>{drink.name} <span className="muted">base {money(drink.basePrice)}</span></span>
+                <Button variant="link" disabled={busy} onClick={() =>
                   run(() => api.put(`/api/drinks/${drink.id}`, {
                     name: drink.name, description: drink.description, basePrice: drink.basePrice, active: true,
                   }), `${drink.name} is back on the menu`)}
@@ -166,7 +144,7 @@ export function MenuPage() {
       <Confirm
         open={toArchive !== null}
         title={`Archive ${toArchive?.name ?? ''}?`}
-        message="It leaves the menu, the till and the price board. Its sales stay in the reports and you can restore it at any time."
+        message="It leaves the menu, the till and the price board. Its sales stay in the reports, and you can restore it at any time."
         confirmLabel="Archive"
         busy={busy}
         onConfirm={async () => {
@@ -178,12 +156,7 @@ export function MenuPage() {
       <Confirm
         open={closing}
         title="Close the business day?"
-        message={
-          <>
-            Every drink keeps today’s last price as its closing price and goes back to its base price. The price
-            board starts a new chart and a database backup is made. <Badge tone="blue">Happens by itself at the start of the next day</Badge>
-          </>
-        }
+        message="Every drink keeps today’s last price as its closing price and goes back to its base price, the price board starts a new chart, and a backup is made. This also happens by itself when the next business day starts."
         confirmLabel="Close the day"
         busy={busy}
         onConfirm={async () => {

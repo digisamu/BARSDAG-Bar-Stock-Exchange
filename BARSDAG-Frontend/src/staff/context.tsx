@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { ApiError } from '../shared/api';
 import { money as formatMoney } from '../shared/format';
 import type { Settings, User } from '../shared/types';
@@ -8,7 +7,7 @@ import type { Settings, User } from '../shared/types';
 interface Toast {
   id: number;
   message: string;
-  kind: 'success' | 'error';
+  error: boolean;
 }
 
 interface AppContextValue {
@@ -16,7 +15,7 @@ interface AppContextValue {
   settings: Settings;
   isAdmin: boolean;
   money: (value: number) => string;
-  notify: (message: string, kind?: Toast['kind']) => void;
+  notify: (message: string, error?: boolean) => void;
   /** Shows the server's explanation, or sends the user back to the login page if the session ended. */
   fail: (error: unknown) => void;
   setUser: (user: User) => void;
@@ -31,6 +30,30 @@ export function useApp(): AppContextValue {
   return value;
 }
 
+/**
+ * Runs changes against the server one at a time: `run` reports success with `message` (or the error), then calls
+ * `reload`, and resolves to whether it worked.
+ */
+export function useAction(reload: () => void) {
+  const { notify, fail } = useApp();
+  const [busy, setBusy] = useState(false);
+  const run = useCallback(async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try {
+      await action();
+      notify(message);
+      reload();
+      return true;
+    } catch (error) {
+      fail(error);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [notify, fail, reload]);
+  return { busy, run };
+}
+
 interface ProviderProps {
   user: User;
   settings: Settings;
@@ -43,10 +66,10 @@ export function AppProvider({ user, settings, setUser, signOut, children }: Prov
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
 
-  const notify = useCallback((message: string, kind: Toast['kind'] = 'success') => {
+  const notify = useCallback((message: string, error = false) => {
     const id = nextId.current++;
-    setToasts((list) => [...list.slice(-2), { id, message, kind }]);
-    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), kind === 'error' ? 6000 : 3500);
+    setToasts((list) => [...list.slice(-2), { id, message, error }]);
+    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), error ? 6000 : 3500);
   }, []);
 
   const fail = useCallback((error: unknown) => {
@@ -54,7 +77,7 @@ export function AppProvider({ user, settings, setUser, signOut, children }: Prov
       signOut('Your session has ended. Please log in again.');
       return;
     }
-    notify(error instanceof Error ? error.message : 'Something went wrong.', 'error');
+    notify(error instanceof Error ? error.message : 'Something went wrong.', true);
   }, [notify, signOut]);
 
   const value = useMemo<AppContextValue>(() => ({
@@ -73,10 +96,7 @@ export function AppProvider({ user, settings, setUser, signOut, children }: Prov
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.kind}`}>
-            {toast.kind === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-            <span>{toast.message}</span>
-          </div>
+          <p key={toast.id} className={toast.error ? 'toast error' : 'toast'}>{toast.message}</p>
         ))}
       </div>
     </AppContext.Provider>
