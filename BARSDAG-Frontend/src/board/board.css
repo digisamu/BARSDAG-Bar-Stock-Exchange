@@ -1,0 +1,654 @@
+/* The price board: dark, for a TV or projector, readable from across the room. Sizes scale with the screen. */
+:root {
+  color-scheme: dark;
+  font-size: clamp(12px, 0.833vw, 40px);
+  --page: #0b0b0b;
+  --surface: #191919;
+  --surface-2: #222;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --border: rgb(255 255 255 / 0.09);
+
+  /* Up and down: aqua and orange stay apart for colour-blind viewers too; arrows and signs always go with them. */
+  --up: #00a888;
+  --down: #e76624;
+  --flat: #9c9c9c;
+  --up-text: #4fd8b8;
+  --down-text: #ff9a63;
+
+  --chart-surface: var(--surface);
+  --chart-grid: #303030;
+  --chart-axis: #474747;
+  --chart-ink: var(--ink);
+  --chart-ink-2: var(--ink-2);
+  --chart-border: rgb(255 255 255 / 0.1);
+  --chart-tooltip-bg: #262626;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: radial-gradient(120% 80% at 50% -20%, #16201d 0%, var(--page) 55%) fixed, var(--page);
+  color: var(--ink);
+  font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.board {
+  display: grid;
+  /* minmax(0, …): the ticker's long single line must not make the page wider than the screen. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  height: 100vh;
+  padding: 1.25rem 1.5rem 0;
+}
+
+.board-message {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  padding: 2rem;
+  color: var(--ink-2);
+  font-size: 2rem;
+  text-align: center;
+}
+
+.board .board-message {
+  height: auto;
+}
+
+/* Header */
+
+.board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.brand > div {
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+}
+
+.brand-mark rect {
+  fill: var(--surface-2);
+}
+
+.brand-mark path {
+  fill: none;
+  stroke: var(--up);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand h1 {
+  font-size: 2.1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand p {
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.status.live {
+  background: rgb(0 168 136 / 0.14);
+  color: var(--up-text);
+}
+
+.status.offline {
+  background: rgb(231 102 36 / 0.16);
+  color: var(--down-text);
+}
+
+.status-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status.live .status-dot {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.board-clock {
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Layout */
+
+.board-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34rem;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.board-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.card,
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+/* Price tiles */
+
+.tiles-area {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.tiles {
+  flex: 1;
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+}
+
+/* Inside a tile everything is in em: the board sets the tiles' font size to grow them with the screen. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  min-width: 0;
+  min-height: 0;
+  padding: 1em 1.15em 0.9em;
+  overflow: hidden;
+  transition: border-color 400ms;
+}
+
+.tile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75em;
+}
+
+.tile-name {
+  min-width: 0;
+}
+
+.tile-name h2 {
+  overflow: hidden;
+  font-size: 1.35em;
+  font-weight: 650;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-name p {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 0.9em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-price {
+  font-size: 2.6em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.tile .sparkline {
+  flex: 1;
+  min-height: 2.5em;
+}
+
+.tile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5em;
+}
+
+.tile .delta {
+  font-size: 0.9em;
+}
+
+.tile dt {
+  font-size: 0.72em;
+}
+
+.tile dd {
+  font-size: 1em;
+}
+
+dt {
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+dd {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile.flash-up {
+  animation: flash-up 1.6s ease-out;
+}
+
+.tile.flash-down {
+  animation: flash-down 1.6s ease-out;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.pager span,
+.featured-progress span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #3a3a3a;
+  transition: background 300ms;
+}
+
+.pager span.on,
+.featured-progress span.on {
+  background: var(--ink);
+}
+
+/* Up / down chips */
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delta > span {
+  font-size: 0.7em;
+}
+
+.delta.large {
+  font-size: 1.1rem;
+}
+
+.delta.up {
+  background: rgb(0 168 136 / 0.15);
+  color: var(--up-text);
+}
+
+.delta.down {
+  background: rgb(231 102 36 / 0.17);
+  color: var(--down-text);
+}
+
+.delta.flat {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--ink-2);
+}
+
+/* Featured chart */
+
+.featured {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.featured-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.eyebrow {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.featured-head h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.featured-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.featured-price > span:first-child {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.featured-chart {
+  flex: 1;
+  min-height: 10rem;
+}
+
+.featured-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.featured-progress {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 0.5rem;
+}
+
+/* Movers */
+
+.movers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  padding: 1.15rem 1.25rem;
+}
+
+.mover-list h3 {
+  margin-bottom: 0.6rem;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mover-list ol {
+  display: grid;
+  gap: 0.55rem;
+  list-style: none;
+}
+
+.mover-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.5rem;
+  align-items: center;
+}
+
+.mover-name {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mover-price {
+  grid-row: 2;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mover-list li .delta {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.mover-list .muted {
+  font-size: 0.95rem;
+}
+
+/* Ticker tape */
+
+.ticker {
+  margin: 0 -1.5rem;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  background: #101010;
+  white-space: nowrap;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll linear infinite;
+}
+
+.ticker-group {
+  display: flex;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1.75rem;
+  border-right: 1px solid var(--border);
+  font-size: 1.1rem;
+}
+
+.ticker-name {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ticker-price {
+  font-variant-numeric: tabular-nums;
+}
+
+.ticker .delta {
+  padding: 0;
+  background: none;
+  font-size: 1rem;
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes flash-up {
+  0% {
+    border-color: var(--up);
+    box-shadow: 0 0 0 2px rgb(0 168 136 / 0.45), 0 0 32px rgb(0 168 136 / 0.25);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+@keyframes flash-down {
+  0% {
+    border-color: var(--down);
+    box-shadow: 0 0 0 2px rgb(231 102 36 / 0.45), 0 0 32px rgb(231 102 36 / 0.25);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .status.live .status-dot,
+  .tile.flash-up,
+  .tile.flash-down {
+    animation: none;
+  }
+}
+
+/* Smaller screens (a laptop or a tablet showing the board) */
+@media (max-width: 1100px) {
+  :root {
+    font-size: 13px;
+  }
+
+  body {
+    overflow: auto;
+  }
+
+  .board {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .board-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .featured {
+    min-height: 28rem;
+  }
+
+  .session-open {
+    display: none;
+  }
+}
+
+/* A guest looking at the board on a phone. */
+@media (max-width: 600px) {
+  .board {
+    padding: 1rem 1rem 0;
+  }
+
+  .ticker {
+    margin: 0 -1rem;
+  }
+
+  .board-header {
+    gap: 1rem;
+  }
+
+  .brand-mark {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .brand h1 {
+    overflow: hidden;
+    font-size: 1.5rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .brand p {
+    display: none;
+  }
+
+  .session {
+    gap: 0.75rem;
+  }
+
+  /* A phone shows the time already; the venue's name needs the room more. */
+  .board-clock {
+    display: none;
+  }
+}
