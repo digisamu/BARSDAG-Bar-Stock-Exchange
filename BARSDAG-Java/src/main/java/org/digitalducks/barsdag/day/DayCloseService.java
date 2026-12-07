@@ -1,6 +1,12 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.day;
 
 import org.digitalducks.barsdag.common.BusinessDay;
+import org.digitalducks.barsdag.config.BarsdagProperties;
+import org.digitalducks.barsdag.drink.Drink;
+import org.digitalducks.barsdag.drink.DrinkRepository;
+import org.digitalducks.barsdag.drink.DrinkResponse;
+import org.digitalducks.barsdag.market.PriceHistory;
+import org.digitalducks.barsdag.market.PricingEngine;
 import org.digitalducks.barsdag.order.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,10 +14,12 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -34,15 +42,20 @@ public class DayCloseService {
     private final PricingEngine pricing;
     private final BusinessDay businessDay;
     private final ApplicationEventPublisher events;
+    private final PriceHistory priceHistory;
+    private final int historyDays;
 
     public DayCloseService(MarketStateRepository states, DrinkRepository drinks, OrderRepository orders,
-                           PricingEngine pricing, BusinessDay businessDay, ApplicationEventPublisher events) {
+                           PricingEngine pricing, BusinessDay businessDay, ApplicationEventPublisher events,
+                           PriceHistory priceHistory, BarsdagProperties properties) {
         this.states = states;
         this.drinks = drinks;
         this.orders = orders;
         this.pricing = pricing;
         this.businessDay = businessDay;
         this.events = events;
+        this.priceHistory = priceHistory;
+        this.historyDays = properties.pricing().historyDays();
     }
 
     /** An admin closes the current business day. This always resets the prices. */
@@ -84,8 +97,11 @@ public class DayCloseService {
 
     private List<Drink> close(MarketState state, LocalDate day, String closedBy) {
         List<Drink> market = drinks.lockActive();
+        Map<Long, BigDecimal> before = priceHistory.snapshot(market);
         market.forEach(pricing::closeDay);
         LocalDateTime now = businessDay.now();
+        priceHistory.recordChanges(market, before, now);
+        priceHistory.forgetBefore(now.minusDays(historyDays));
         state.record(day, now, closedBy);
         events.publishEvent(new DayClosedEvent(day, now, closedBy));
         log.info("Business day {} closed ({}): {} drink price(s) back to base", day, closedBy, market.size());

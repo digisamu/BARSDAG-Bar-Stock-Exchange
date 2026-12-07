@@ -1,6 +1,7 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.market;
 
 import org.digitalducks.barsdag.config.BarsdagProperties;
+import org.digitalducks.barsdag.drink.Drink;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ class PricingEngineTest {
     private final PricingEngine pricing = new PricingEngine(new BarsdagProperties.Pricing(
             new BigDecimal("0.02"), new BigDecimal("0.02"),
             new BigDecimal("0.70"), new BigDecimal("1.30"),
-            Duration.ofMinutes(10), new BigDecimal("0.01"), 8, 3));
+            Duration.ofMinutes(10), new BigDecimal("0.01"), 8, 3, 30));
 
     private Drink beer;
     private Drink wine;

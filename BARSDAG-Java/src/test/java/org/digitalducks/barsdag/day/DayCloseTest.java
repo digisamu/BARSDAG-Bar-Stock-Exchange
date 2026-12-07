@@ -1,5 +1,7 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.day;
 
+import org.digitalducks.barsdag.drink.Drink;
+import org.digitalducks.barsdag.drink.DrinkRepository;
 import org.digitalducks.barsdag.order.OrderService;
 import org.digitalducks.barsdag.order.PlaceOrderRequest;
 import org.digitalducks.barsdag.support.MovableClock;
@@ -18,7 +20,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.digitalducks.barsdag.drink.DayCloseService.AUTOMATIC;
+import static org.digitalducks.barsdag.day.DayCloseService.AUTOMATIC;
 
 /** Business days start at 06:00 (the default), and the clock is moved by hand. */
 @SpringBootTest(properties = {

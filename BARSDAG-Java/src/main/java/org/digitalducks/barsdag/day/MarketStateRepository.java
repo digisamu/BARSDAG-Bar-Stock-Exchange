@@ -1,4 +1,4 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.day;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;

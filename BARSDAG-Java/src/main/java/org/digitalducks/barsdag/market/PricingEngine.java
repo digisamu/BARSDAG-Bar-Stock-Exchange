@@ -1,6 +1,7 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.market;
 
 import org.digitalducks.barsdag.config.BarsdagProperties;
+import org.digitalducks.barsdag.drink.Drink;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

@@ -60,7 +60,7 @@ public class StartupData implements ApplicationRunner {
                  {}
                    username: {}
                    password: {}
-                 Log in at /staff.html and change this password.
+                 Log in at /staff and change this password.
                 ==============================================================""", what, username, password);
     }
 

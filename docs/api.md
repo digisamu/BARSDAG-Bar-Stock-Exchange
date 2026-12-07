@@ -1,6 +1,13 @@
 # BARSDAG REST API
 
-Base URL: `http://localhost:8080`. Request and response bodies are JSON.
+Everything the board and the staff app do goes through this API, so other systems (a POS, a website, a script)
+can do the same. Base URL: `http://<bar-pc-address>:8080` (`http://localhost:8080` on the bar PC). Request and
+response bodies are JSON.
+
+- [Who can call what](#who-can-call-what)
+- [Log in](#log-in) · [Build the menu](#build-the-menu-admin) · [Read the board](#read-the-board-public) ·
+  [Add staff](#add-staff-admin) · [Sell](#sell-staff) · [Daily report](#daily-report-admin) ·
+  [Backups](#backups-admin-embedded-database-only)
 
 Log in to get a token, then send it with every protected call:
 
@@ -18,13 +25,14 @@ Errors always look like this ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 not allowed to do this, `429` means too many wrong passwords (see below).
 
 Browsers only let pages from other websites call the API if those websites are listed in
-`BARSDAG_CORS_ALLOWED_ORIGINS`. `GET /actuator/health` is public and returns only `{"status":"UP"}`.
+`barsdag.cors.allowed-origins` ([Configuration](configuration.md#network)). `GET /actuator/health` is public and
+answers with `"status":"UP"` and nothing about the system.
 
 ## Who can call what
 
 | Endpoint | Public | STAFF | ADMIN |
 |----------|:-----:|:-----:|:-----:|
-| `GET /api/settings`, `GET /api/drinks`, `GET /api/drinks/{id}` | ✓ | ✓ | ✓ |
+| `GET /api/settings`, `GET /api/market`, `GET /api/drinks`, `GET /api/drinks/{id}` | ✓ | ✓ | ✓ |
 | `POST /api/auth/login` | ✓ | ✓ | ✓ |
 | `GET /api/auth/me`, `POST /api/auth/password` | | ✓ | ✓ |
 | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `POST /api/drinks/{id}/sell` | | ✓ | ✓ |
@@ -92,6 +100,38 @@ curl -s http://localhost:8080/api/drinks
 
 Returns the drinks on the menu, sorted by name, in the format above.
 
+The price board uses `GET /api/market`, which adds today's price history for the charts:
+
+```bash
+curl -s "http://localhost:8080/api/market?after=0"
+```
+
+```json
+{
+  "barName": "BARSDAG", "currency": "€", "businessDay": "2026-12-05",
+  "sessionStart": 1796450400000, "serverTime": 1796494200000,
+  "drinks": [
+    { "id": 1, "name": "Lager", "description": "0.5 l", "basePrice": 4.00, "currentPrice": 4.16,
+      "openPrice": 4.00, "dayLow": 4.00, "dayHigh": 4.16, "minPrice": 2.80, "maxPrice": 5.20,
+      "changePercent": 4.0, "unitsToday": 2 }
+  ],
+  "ticks": [
+    { "id": 3, "drinkId": 1, "at": 1796494200000, "price": 4.08 },
+    { "id": 5, "drinkId": 1, "at": 1796494200000, "price": 4.16 }
+  ],
+  "lastTickId": 6
+}
+```
+
+- The session starts at the start of the business day, or when the day was last closed if that is later.
+  `openPrice` is the price at that moment, `changePercent` compares today's price with it, and `dayLow` /
+  `dayHigh` are the lowest and highest price since.
+- `ticks` are the price changes of the session, oldest first; times (`sessionStart`, `serverTime`, `at`) are
+  milliseconds since 1970 (UTC).
+- Poll with `after=<lastTickId>` from the previous answer to get only the newer changes. When `sessionStart`
+  changes, the day was closed: start over with `after=0`.
+- Price history is kept for 30 days (`barsdag.pricing.history-days`).
+
 ### Add staff (admin)
 
 ```bash
@@ -146,12 +186,18 @@ curl -s "http://localhost:8080/api/sales/summary?day=2026-12-05" -H "Authorizati
   "drinks": [
     { "drinkId": 1, "name": "Lager", "unitsSold": 2, "revenue": 8.00 },
     { "drinkId": 2, "name": "Cola",  "unitsSold": 2, "revenue": 3.88 }
+  ],
+  "hours": [
+    { "hour": "2026-12-05T18:00:00", "orders": 1, "revenue": 8.00 },
+    { "hour": "2026-12-05T19:00:00", "orders": 0, "revenue": 0.00 },
+    { "hour": "2026-12-05T20:00:00", "orders": 1, "revenue": 3.88 }
   ]
 }
 ```
 
 Without `day` it reports the current business day. Voided orders are left out of `orders`, `unitsSold` and
-`revenue` and counted in `voidedOrders` / `voidedTotal` instead.
+`revenue` and counted in `voidedOrders` / `voidedTotal` instead. `hours` runs from the first to the last hour with
+a sale, with quiet hours in between included as zero.
 
 ### Backups (admin, embedded database only)
 

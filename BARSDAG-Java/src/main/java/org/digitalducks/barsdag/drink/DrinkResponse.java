@@ -1,5 +1,7 @@
 package org.digitalducks.barsdag.drink;
 
+import org.digitalducks.barsdag.market.PricingEngine;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -22,7 +24,7 @@ public record DrinkResponse(
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    static DrinkResponse from(Drink drink, PricingEngine pricing) {
+    public static DrinkResponse from(Drink drink, PricingEngine pricing) {
         BigDecimal change = drink.getCurrentPrice().subtract(drink.getBasePrice())
                 .multiply(HUNDRED)
                 .divide(drink.getBasePrice(), 1, RoundingMode.HALF_UP);

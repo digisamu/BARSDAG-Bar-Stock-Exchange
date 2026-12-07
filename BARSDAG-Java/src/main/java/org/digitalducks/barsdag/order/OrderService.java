@@ -4,7 +4,8 @@ import org.digitalducks.barsdag.common.ApiException;
 import org.digitalducks.barsdag.common.BusinessDay;
 import org.digitalducks.barsdag.drink.Drink;
 import org.digitalducks.barsdag.drink.DrinkRepository;
-import org.digitalducks.barsdag.drink.PricingEngine;
+import org.digitalducks.barsdag.market.PriceHistory;
+import org.digitalducks.barsdag.market.PricingEngine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -14,9 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -32,14 +36,16 @@ public class OrderService {
     private final DrinkRepository drinks;
     private final PricingEngine pricing;
     private final BusinessDay businessDay;
+    private final PriceHistory priceHistory;
 
     public OrderService(OrderRepository orders, SaleRepository sales, DrinkRepository drinks, PricingEngine pricing,
-                        BusinessDay businessDay) {
+                        BusinessDay businessDay, PriceHistory priceHistory) {
         this.orders = orders;
         this.sales = sales;
         this.drinks = drinks;
         this.pricing = pricing;
         this.businessDay = businessDay;
+        this.priceHistory = priceHistory;
     }
 
     /**
@@ -53,6 +59,7 @@ public class OrderService {
         // Locks every price until this order is committed, so concurrent sales are applied one at a time.
         List<Drink> market = drinks.lockActive();
         Map<Long, Drink> menu = market.stream().collect(Collectors.toMap(Drink::getId, Function.identity()));
+        Map<Long, BigDecimal> pricesBefore = priceHistory.snapshot(market);
 
         LocalDateTime now = businessDay.now();
         LocalDate day = businessDay.dateOf(now);
@@ -68,6 +75,7 @@ public class OrderService {
         });
 
         Order saved = orders.save(order);
+        priceHistory.recordChanges(market, pricesBefore, now);
         log.info("Order {} by {}: {} line(s), total {}", saved.getNumber(), username, saved.getSales().size(),
                 saved.getTotal());
         return OrderResponse.from(saved);
@@ -108,7 +116,24 @@ public class OrderService {
         OrderTotals voided = orders.voidedTotalsOn(date);
         return new SalesSummary(date, businessDay.startOf(date), businessDay.endOf(date),
                 orders.totalsOn(date).count(), units, PricingEngine.money(revenue),
-                voided.count(), PricingEngine.money(voided.total()), perDrink);
+                voided.count(), PricingEngine.money(voided.total()), perDrink, perHour(date));
+    }
+
+    /** Orders and revenue per clock hour, from the first to the last hour with a sale, empty hours included. */
+    private List<HourSales> perHour(LocalDate day) {
+        TreeMap<LocalDateTime, List<OrderMoment>> byHour = orders.momentsOn(day).stream()
+                .collect(Collectors.groupingBy(moment -> moment.createdAt().truncatedTo(ChronoUnit.HOURS),
+                        TreeMap::new, Collectors.toList()));
+        if (byHour.isEmpty()) {
+            return List.of();
+        }
+        List<HourSales> hours = new ArrayList<>();
+        for (LocalDateTime hour = byHour.firstKey(); !hour.isAfter(byHour.lastKey()); hour = hour.plusHours(1)) {
+            List<OrderMoment> inHour = byHour.getOrDefault(hour, List.of());
+            BigDecimal total = inHour.stream().map(OrderMoment::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+            hours.add(new HourSales(hour, inHour.size(), PricingEngine.money(total)));
+        }
+        return hours;
     }
 
     private Order find(Long id) {

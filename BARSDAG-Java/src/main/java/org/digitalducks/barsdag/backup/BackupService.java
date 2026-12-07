@@ -2,7 +2,7 @@ package org.digitalducks.barsdag.backup;
 
 import org.digitalducks.barsdag.common.ApiException;
 import org.digitalducks.barsdag.config.BarsdagProperties;
-import org.digitalducks.barsdag.drink.DayClosedEvent;
+import org.digitalducks.barsdag.day.DayClosedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;

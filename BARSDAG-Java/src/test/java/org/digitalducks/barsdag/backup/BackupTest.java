@@ -1,7 +1,7 @@
 package org.digitalducks.barsdag.backup;
 
 import com.jayway.jsonpath.JsonPath;
-import org.digitalducks.barsdag.drink.DayCloseService;
+import org.digitalducks.barsdag.day.DayCloseService;
 import org.digitalducks.barsdag.support.MovableClock;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

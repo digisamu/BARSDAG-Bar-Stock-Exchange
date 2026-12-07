@@ -1,4 +1,4 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.day;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

@@ -1,4 +1,4 @@
-package org.digitalducks.barsdag.drink;
+package org.digitalducks.barsdag.day;
 
 import org.digitalducks.barsdag.config.BarsdagProperties;
 import org.slf4j.Logger;

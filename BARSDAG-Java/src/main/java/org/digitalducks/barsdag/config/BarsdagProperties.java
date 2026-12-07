@@ -110,7 +110,9 @@ public record BarsdagProperties(
             @DefaultValue("10m") @NotNull Duration adjustInterval,
             @DefaultValue("0.01") @NotNull @DecimalMin("0") @DecimalMax("0.5") BigDecimal driftStep,
             @DefaultValue("8") @Min(1) int hotThreshold,
-            @DefaultValue("3") @Min(0) int quietThreshold) {
+            @DefaultValue("3") @Min(0) int quietThreshold,
+            /* Days of price history kept for the charts. */
+            @DefaultValue("30") @Min(1) int historyDays) {
 
         public Pricing {
             if (adjustInterval != null && (adjustInterval.isNegative() || adjustInterval.isZero())) {

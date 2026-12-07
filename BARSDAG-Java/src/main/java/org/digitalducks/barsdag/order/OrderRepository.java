@@ -14,6 +14,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     boolean existsByCreatedAtAfter(LocalDateTime moment);
 
+    @Query("""
+            select new org.digitalducks.barsdag.order.OrderMoment(o.createdAt, o.total)
+            from Order o
+            where o.businessDate = :day and o.voidedAt is null""")
+    List<OrderMoment> momentsOn(LocalDate day);
+
     /** Includes voided orders, so a number is never handed out twice on the same day. */
     @Query("select coalesce(max(o.number), 0) from Order o where o.businessDate = :day")
     int lastNumberOn(LocalDate day);

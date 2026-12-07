@@ -18,6 +18,10 @@
 	<properties>
 		<java.version>21</java.version>
 		<jjwt.version>0.12.6</jjwt.version>
+		<frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>
+		<node.version>v26.14.0</node.version>
+		<!-- The web pages live next to this project; see ../BARSDAG-Frontend/README.md -->
+		<frontend.dir>${project.basedir}/../BARSDAG-Frontend</frontend.dir>
 	</properties>
 
 	<dependencies>
@@ -93,10 +97,63 @@
 
 	<build>
 		<finalName>barsdag</finalName>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<!-- The built web pages (../BARSDAG-Frontend/dist) are served from the jar's static/ folder. -->
+			<resource>
+				<directory>${frontend.dir}/dist</directory>
+				<targetPath>static</targetPath>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!--
+				Builds the web pages in ../BARSDAG-Frontend before the jar is made. It downloads its own Node.js into
+				../BARSDAG-Frontend/node, so nothing has to be installed. Skip it with -Dskip.installnodenpm -Dskip.npm
+				for a backend-only build (the jar then contains whatever is in ../BARSDAG-Frontend/dist).
+			-->
+			<plugin>
+				<groupId>com.github.eirslett</groupId>
+				<artifactId>frontend-maven-plugin</artifactId>
+				<version>${frontend-maven-plugin.version}</version>
+				<configuration>
+					<workingDirectory>${frontend.dir}</workingDirectory>
+					<installDirectory>${frontend.dir}</installDirectory>
+				</configuration>
+				<executions>
+					<execution>
+						<id>install-node</id>
+						<goals>
+							<goal>install-node-and-npm</goal>
+						</goals>
+						<configuration>
+							<nodeVersion>${node.version}</nodeVersion>
+						</configuration>
+					</execution>
+					<execution>
+						<id>npm-ci</id>
+						<goals>
+							<goal>npm</goal>
+						</goals>
+						<configuration>
+							<arguments>ci --no-audit --no-fund</arguments>
+						</configuration>
+					</execution>
+					<execution>
+						<id>npm-build</id>
+						<goals>
+							<goal>npm</goal>
+						</goals>
+						<configuration>
+							<arguments>run build</arguments>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>
