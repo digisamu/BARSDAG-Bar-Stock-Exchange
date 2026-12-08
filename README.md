@@ -142,10 +142,6 @@ npm run dev                     # pages with instant reload on :5173
 
 Everything else is in the [development guide](docs/development.md).
 
-## Origin
-
-This project started as a task during a probation period at Rakuten and was later continued by DigitalDucks.
-
 ## License
 
 [MIT](LICENSE)
